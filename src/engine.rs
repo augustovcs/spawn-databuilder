@@ -1,0 +1,457 @@
+//! Every value is a pure function of (seed, table, slot, field). No state between rows,
+//! so generation is parallel, reproducible, and any parent value can be recomputed on demand.
+
+use crate::spec::{parse_time, Dist, Kind, Spec, Spike};
+use serde_json::{Number, Value};
+use std::sync::OnceLock;
+
+/// SplitMix64, written here so the stream can never change under a dependency update.
+pub struct Rng(u64);
+
+fn mix(mut z: u64) -> u64 {
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
+    z ^ (z >> 31)
+}
+
+impl Rng {
+    pub fn new(parts: &[u64]) -> Self {
+        Rng(parts.iter().fold(0x9e3779b97f4a7c15, |h, p| mix(h ^ p).wrapping_add(0x9e3779b97f4a7c15)))
+    }
+    pub fn u64(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9e3779b97f4a7c15);
+        mix(self.0)
+    }
+    pub fn f64(&mut self) -> f64 {
+        (self.u64() >> 11) as f64 / (1u64 << 53) as f64
+    }
+    /// Uniform in 0..n.
+    pub fn below(&mut self, n: u64) -> u64 {
+        ((self.u64() as u128 * n.max(1) as u128) >> 64) as u64
+    }
+    pub fn range(&mut self, min: i64, max: i64) -> i64 {
+        min.wrapping_add(self.below((max as i128 - min as i128 + 1) as u64) as i64)
+    }
+    /// Position in [0,1) shaped by the distribution.
+    fn shaped(&mut self, d: Dist) -> f64 {
+        match d {
+            Dist::Normal | Dist::Lognormal => (self.f64() + self.f64() + self.f64()) / 3.0,
+            _ => self.f64(),
+        }
+    }
+    fn index(&mut self, n: u64, d: Dist) -> u64 {
+        match d {
+            // log-uniform: rank k has probability ~ 1/k, so a few parents get most children
+            Dist::Zipf => ((n as f64 + 1.0).powf(self.f64()) as u64).saturating_sub(1),
+            _ => (self.shaped(d) * n as f64) as u64,
+        }
+        .min(n.saturating_sub(1))
+    }
+}
+
+// Salts keep independent decisions on the same cell independent.
+const VALUE: u64 = 1;
+const NULL: u64 = 2;
+const CHILDREN: u64 = 3;
+pub const FAULT: u64 = 4;
+
+const FIRST_EN: &[&str] = &["James", "Mary", "John", "Patricia", "Robert", "Jennifer", "Michael", "Linda", "William", "Elizabeth", "David", "Barbara", "Richard", "Susan", "Joseph", "Jessica", "Thomas", "Sarah", "Daniel", "Karen", "Matthew", "Lisa", "Anthony", "Nancy", "Mark", "Sandra", "Steven", "Ashley", "Andrew", "Emily"];
+const LAST_EN: &[&str] = &["Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller", "Davis", "Rodriguez", "Martinez", "Hernandez", "Lopez", "Wilson", "Anderson", "Thomas", "Taylor", "Moore", "Jackson", "Martin", "Lee", "Thompson", "White", "Harris", "Clark", "Lewis", "Walker", "Hall", "Young", "King", "Wright"];
+const FIRST_BR: &[&str] = &["Ana", "João", "Maria", "Pedro", "Juliana", "Lucas", "Fernanda", "Gabriel", "Camila", "Rafael", "Beatriz", "Matheus", "Larissa", "Gustavo", "Mariana", "Felipe", "Letícia", "Bruno", "Amanda", "Thiago", "Patrícia", "Rodrigo", "Carolina", "Diego", "Aline", "Vinícius", "Bianca", "Leonardo", "Isabela", "André"];
+const LAST_BR: &[&str] = &["Silva", "Santos", "Oliveira", "Souza", "Rodrigues", "Ferreira", "Alves", "Pereira", "Lima", "Gomes", "Costa", "Ribeiro", "Martins", "Carvalho", "Almeida", "Lopes", "Soares", "Fernandes", "Vieira", "Barbosa", "Rocha", "Dias", "Nascimento", "Andrade", "Moreira", "Nunes", "Marques", "Machado", "Mendes", "Freitas"];
+const COMPANY: &[&str] = &["Atlas", "Boreal", "Cobalt", "Delta", "Ember", "Fjord", "Granite", "Harbor", "Iris", "Juniper", "Krypton", "Lumen", "Meridian", "Nimbus", "Orchid", "Pylon", "Quartz", "Raven", "Summit", "Tundra"];
+const SUFFIX: &[&str] = &["Labs", "Systems", "Foods", "Logistics", "Studio", "Partners", "Digital", "Supply", "Works", "Group"];
+
+fn pick<'a>(r: &mut Rng, list: &'a [&'a str]) -> &'a str {
+    list[r.below(list.len() as u64) as usize]
+}
+
+fn ascii(s: &str) -> String {
+    s.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' | 'â' | 'ã' => 'a',
+            'é' | 'ê' => 'e',
+            'í' => 'i',
+            'ó' | 'ô' | 'õ' => 'o',
+            'ú' => 'u',
+            'ç' => 'c',
+            c => c,
+        })
+        .collect()
+}
+
+pub fn float(x: f64) -> Value {
+    Number::from_f64(x).map_or(Value::Null, Value::Number)
+}
+
+pub fn iso(ts: i64) -> Value {
+    chrono::DateTime::from_timestamp(ts, 0).map_or(Value::Null, |d| Value::String(d.format("%Y-%m-%dT%H:%M:%SZ").to_string()))
+}
+
+/// Unix seconds or ISO string back to seconds.
+pub fn as_time(v: &Value) -> Option<i64> {
+    v.as_i64().or_else(|| v.as_str().and_then(parse_time))
+}
+
+pub struct Engine {
+    pub spec: Spec,
+    /// Slots per table: rows, or parent slots * per.max. Some slots are empty.
+    pub slots: Vec<u64>,
+    /// Rows before each stride, filled only for `serial` keys in tables with empty slots.
+    before: Vec<OnceLock<Vec<u64>>>,
+}
+
+impl Engine {
+    /// `scale` multiplies the row count of root tables.
+    pub fn new(spec: Spec, scale: f64) -> Result<Engine, String> {
+        let mut slots = vec![None; spec.tables.len()];
+        fn count(spec: &Spec, t: usize, scale: f64, slots: &mut Vec<Option<u64>>) -> Option<u64> {
+            if let Some(n) = slots[t] {
+                return Some(n);
+            }
+            let table = &spec.tables[t];
+            let n = match &table.per {
+                None => (table.rows.unwrap_or(0) as f64 * scale).round().max(1.0) as u64,
+                Some(p) => {
+                    let Kind::Ref { table: parent, .. } = &table.fields[table.field(&p.ref_field)?].kind else { return None };
+                    count(spec, spec.table(parent)?, scale, slots)?.checked_mul(p.max)?
+                }
+            };
+            slots[t] = Some(n);
+            Some(n)
+        }
+        for t in 0..spec.tables.len() {
+            count(&spec, t, scale, &mut slots).filter(|n| *n <= 2_000_000_000).ok_or("too many rows (limit 2e9 slots per table)")?;
+        }
+        let before = spec.tables.iter().map(|_| OnceLock::new()).collect();
+        Ok(Engine { slots: slots.into_iter().map(Option::unwrap).collect(), spec, before })
+    }
+
+    fn rng(&self, t: usize, slot: u64, f: usize, salt: u64) -> Rng {
+        Rng::new(&[self.spec.seed, t as u64, slot, f as u64, salt])
+    }
+
+    /// Parent slot and child position for a `per` table.
+    fn parent_of(&self, t: usize, slot: u64) -> Option<(usize, u64, u64)> {
+        let per = self.spec.tables[t].per.as_ref()?;
+        let fi = self.spec.tables[t].field(&per.ref_field)?;
+        let Kind::Ref { table, .. } = &self.spec.tables[t].fields[fi].kind else { return None };
+        Some((self.spec.table(table)?, slot / per.max, slot % per.max))
+    }
+
+    /// How many children parent `ps` has in `per` table `t`.
+    pub fn children(&self, t: usize, ps: u64) -> u64 {
+        let per = self.spec.tables[t].per.as_ref().expect("per table");
+        let (pt, _, _) = self.parent_of(t, ps * per.max).expect("parent");
+        if !self.exists(pt, ps) {
+            return 0;
+        }
+        if let Some(c) = &per.when {
+            let fi = self.spec.tables[pt].field(&c.field).expect("checked");
+            if !c.values.contains(&self.value(pt, ps, fi)) {
+                return 0;
+            }
+        }
+        let mut r = self.rng(t, ps, 0, CHILDREN);
+        if r.f64() >= per.p {
+            0
+        } else {
+            r.range(per.min as i64, per.max as i64) as u64
+        }
+    }
+
+    pub fn exists(&self, t: usize, slot: u64) -> bool {
+        if let Some((_, ps, k)) = self.parent_of(t, slot) {
+            if k >= self.children(t, ps) {
+                return false;
+            }
+        }
+        let Some(keep) = &self.spec.tables[t].keep_if else { return true };
+        let (l, r) = (self.path(t, slot, &keep.left), self.path(t, slot, &keep.right));
+        // a null bound means "no bound": not canceled yet
+        let (Some(l), Some(r)) = (num(&l), num(&r)) else { return true };
+        match keep.op.as_str() {
+            "lt" => l < r,
+            "le" => l <= r,
+            "gt" => l > r,
+            _ => l >= r,
+        }
+    }
+
+    /// Position of a row among the rows that exist, so serial keys have no gaps.
+    fn ordinal(&self, t: usize, slot: u64) -> u64 {
+        let table = &self.spec.tables[t];
+        if table.per.is_none() && table.keep_if.is_none() {
+            return slot;
+        }
+        let stride = table.per.as_ref().map_or(64, |p| p.max);
+        let count = |a: u64, b: u64| (a..b).filter(|s| self.exists(t, *s)).count() as u64;
+        // sequential on purpose: a rayon job inside get_or_init could deadlock
+        let before = self.before[t].get_or_init(|| {
+            let mut total = 0;
+            (0..self.slots[t].div_ceil(stride))
+                .map(|i| {
+                    let start = total;
+                    total += count(i * stride, ((i + 1) * stride).min(self.slots[t]));
+                    start
+                })
+                .collect()
+        });
+        before[(slot / stride) as usize] + count(slot / stride * stride, slot)
+    }
+
+    /// Follows "ref.ref.field". Null anywhere gives null.
+    pub fn path(&self, t: usize, slot: u64, path: &str) -> Value {
+        let hops = self.spec.resolve(t, path).expect("checked path");
+        let mut slot = slot;
+        for (i, &(t, f)) in hops.iter().enumerate() {
+            if i == hops.len() - 1 {
+                return self.value(t, slot, f);
+            }
+            match self.target(t, slot, f) {
+                Some(s) if !self.value(t, slot, f).is_null() => slot = s,
+                _ => return Value::Null,
+            }
+        }
+        Value::Null
+    }
+
+    /// Parent slot a ref field points at.
+    fn target(&self, t: usize, slot: u64, f: usize) -> Option<u64> {
+        let Kind::Ref { table, dist } = &self.spec.tables[t].fields[f].kind else { return None };
+        if let Some((_, ps, _)) = self.parent_of(t, slot) {
+            if self.spec.tables[t].per.as_ref()?.ref_field == self.spec.tables[t].fields[f].name {
+                return Some(ps);
+            }
+        }
+        let mut r = self.rng(t, slot, f, VALUE);
+        self.pick_row(self.spec.table(table)?, *dist, &mut r)
+    }
+
+    /// An existing slot of table `p`. Probes forward past empty slots.
+    fn pick_row(&self, p: usize, dist: Dist, r: &mut Rng) -> Option<u64> {
+        let n = self.slots[p];
+        let start = r.index(n, dist);
+        (0..n.min(10_000)).map(|i| (start + i) % n).find(|s| self.exists(p, *s))
+    }
+
+    pub fn value(&self, t: usize, slot: u64, f: usize) -> Value {
+        let field = &self.spec.tables[t].fields[f];
+        if let Some(c) = &field.only_when {
+            let other = self.spec.tables[t].field(&c.field).expect("checked");
+            if !c.values.contains(&self.value(t, slot, other)) {
+                return Value::Null;
+            }
+        }
+        if field.null_rate.is_some_and(|p| self.rng(t, slot, f, NULL).f64() < p) {
+            return Value::Null;
+        }
+        if matches!(field.kind, Kind::Ref { .. }) {
+            let target = self.target(t, slot, f);
+            return self.pk_of(&field.kind, target);
+        }
+        let mut r = self.rng(t, slot, f, VALUE);
+        self.make(t, slot, f, &field.kind, &mut r)
+    }
+
+    fn pk_of(&self, kind: &Kind, slot: Option<u64>) -> Value {
+        let Kind::Ref { table, .. } = kind else { return Value::Null };
+        let p = self.spec.table(table).expect("checked");
+        match (slot, self.spec.tables[p].pk()) {
+            (Some(s), Some(k)) => self.value(p, s, k),
+            _ => Value::Null,
+        }
+    }
+
+    fn make(&self, t: usize, slot: u64, f: usize, kind: &Kind, r: &mut Rng) -> Value {
+        let br = self.spec.locale == "pt_BR";
+        let (first, last) = if br { (FIRST_BR, LAST_BR) } else { (FIRST_EN, LAST_EN) };
+        match kind {
+            // mix() is a bijection on u64, so ids never collide inside a table
+            Kind::Id { prefix } => Value::String(format!("{prefix}{:016x}", mix(slot ^ Rng::new(&[self.spec.seed, t as u64]).u64()))),
+            Kind::Serial => Value::from(self.ordinal(t, slot) + 1),
+            Kind::Const { value } => value.clone(),
+            Kind::Int { min, max, dist } => Value::from(match dist {
+                Dist::Lognormal => ((*min as f64) * (*max as f64 / *min as f64).powf(r.shaped(*dist))).round() as i64,
+                Dist::Zipf => min + r.index((max - min) as u64 + 1, *dist) as i64,
+                Dist::Normal => min + r.index((max - min) as u64 + 1, *dist) as i64,
+                Dist::Uniform => r.range(*min, *max),
+            }),
+            Kind::Float { min, max, decimals, dist } => {
+                let x = min + r.shaped(*dist) * (max - min);
+                let m = 10f64.powi(*decimals as i32);
+                float((x * m).round() / m)
+            }
+            Kind::Bool { p } => Value::Bool(r.f64() < *p),
+            Kind::Choice { values, weights } => {
+                let i = if weights.is_empty() {
+                    r.below(values.len() as u64) as usize
+                } else {
+                    let mut x = r.f64() * weights.iter().sum::<f64>();
+                    weights.iter().position(|w| {
+                        x -= w;
+                        x < 0.0
+                    }).unwrap_or(values.len() - 1)
+                };
+                values[i].clone()
+            }
+            Kind::FirstName => Value::from(pick(r, first)),
+            Kind::FullName => Value::String(format!("{} {}", pick(r, first), pick(r, last))),
+            // reserved domain (RFC 2606) and the slot keeps addresses unique
+            Kind::Email => Value::String(format!("{}.{}{slot}@example.com", ascii(pick(r, first)), ascii(pick(r, last)))),
+            // 555-01xx is reserved for fiction; 00 is not a Brazilian area code
+            Kind::Phone => Value::String(if br {
+                format!("+55009{:08}", r.below(100_000_000))
+            } else {
+                format!("+1{}55501{:02}", r.range(200, 989), r.below(100))
+            }),
+            Kind::Company => Value::String(format!("{} {}", pick(r, COMPANY), pick(r, SUFFIX))),
+            Kind::Pattern { pattern } => Value::String(pattern.chars().map(|c| match c {
+                '#' => (b'0' + r.below(10) as u8) as char,
+                '?' => (b'a' + r.below(26) as u8) as char,
+                '*' => char::from_digit(r.below(36) as u32, 36).unwrap(),
+                c => c,
+            }).collect()),
+            Kind::Text { bank, min, max } => {
+                let b = &self.spec.banks[bank];
+                let n = r.range(*min as i64, *max as i64);
+                Value::String((0..n).map(|_| b[r.below(b.len() as u64) as usize].as_str()).collect::<Vec<_>>().join(" "))
+            }
+            Kind::Timestamp { start, end, iso: as_iso, spikes } => {
+                let ts = spread(parse_time(start).unwrap(), parse_time(end).unwrap(), spikes, r.f64());
+                if *as_iso { iso(ts) } else { Value::from(ts) }
+            }
+            Kind::After { from, min_secs, max_secs } => {
+                let delay = r.range(*min_secs, *max_secs);
+                shift(&self.path(t, slot, from), delay)
+            }
+            Kind::Sequence { from, step_secs } => {
+                let k = self.parent_of(t, slot).map_or(0, |p| p.2);
+                shift(&self.path(t, slot, from), *step_secs * k as i64)
+            }
+            Kind::Ref { table, dist } => {
+                // only reached for list items
+                let p = self.spec.table(table).expect("checked");
+                let s = self.pick_row(p, *dist, r);
+                self.pk_of(kind, s)
+            }
+            Kind::Copy { from } => self.path(t, slot, from),
+            Kind::Map { from, values, default } => map_value(&self.path(t, slot, from), values, default),
+            Kind::Calc { op, args } => {
+                let vals: Vec<Value> = args.iter().map(|a| match a {
+                    Value::String(p) => self.path(t, slot, p),
+                    v => v.clone(),
+                }).collect();
+                calc(op, &vals)
+            }
+            Kind::Share { of, min, max } => self.share(t, slot, f, of, *min, *max),
+            Kind::List { of, min, max } => {
+                let n = r.range(*min as i64, *max as i64);
+                Value::Array((0..n).map(|_| self.make(t, slot, f, of, r)).collect())
+            }
+        }
+    }
+
+    /// The parent total is split with weights drawn per (parent, sibling), floored, so the
+    /// siblings' sum is at most fraction * total <= total.
+    fn share(&self, t: usize, slot: u64, f: usize, of: &str, min: f64, max: f64) -> Value {
+        let total = self.path(t, slot, of);
+        let (ps, k, n) = match self.parent_of(t, slot) {
+            Some((_, ps, k)) => (ps, k, self.children(t, ps)),
+            None => (slot, 0, 1),
+        };
+        let mut fr = self.rng(t, ps, f, VALUE);
+        let fraction = if min >= max { max } else { min + fr.f64() * (max - min) };
+        // half the time a full range means the whole amount (full refund, not 99.9%)
+        let fraction = if max >= 1.0 && fr.f64() < 0.5 { 1.0 } else { fraction };
+        let weight = |i: u64| 0.2 + self.rng(t, ps.wrapping_mul(1009).wrapping_add(i), f, CHILDREN).f64();
+        let part = weight(k) / (0..n.max(k + 1)).map(weight).sum::<f64>();
+        match total.as_i64() {
+            Some(v) => Value::from((v as f64 * fraction * part).floor() as i64),
+            None => total.as_f64().map_or(Value::Null, |v| float((v * fraction * part * 100.0).floor() / 100.0)),
+        }
+    }
+}
+
+fn num(v: &Value) -> Option<f64> {
+    v.as_f64().or_else(|| as_time(v).map(|t| t as f64))
+}
+
+fn shift(base: &Value, secs: i64) -> Value {
+    match base {
+        Value::String(s) => parse_time(s).map_or(Value::Null, |t| iso(t + secs)),
+        v => v.as_i64().map_or(Value::Null, |t| Value::from(t + secs)),
+    }
+}
+
+/// Looks up a value by its text form ("paid", "true", "3").
+pub fn map_value(v: &Value, values: &std::collections::BTreeMap<String, Value>, default: &Value) -> Value {
+    let key = match v {
+        Value::String(s) => s.clone(),
+        v => v.to_string(),
+    };
+    values.get(&key).unwrap_or(default).clone()
+}
+
+pub fn calc(op: &str, vals: &[Value]) -> Value {
+    if vals.iter().any(|v| v.as_f64().is_none()) {
+        return Value::Null;
+    }
+    if let Some(ints) = vals.iter().map(Value::as_i64).collect::<Option<Vec<_>>>() {
+        let it = ints.into_iter();
+        return Value::from(match op {
+            "add" => it.fold(0i64, i64::saturating_add),
+            "mul" => it.fold(1i64, i64::saturating_mul),
+            "sub" => it.reduce(i64::saturating_sub).unwrap_or(0),
+            "min" => it.min().unwrap_or(0),
+            _ => it.max().unwrap_or(0),
+        });
+    }
+    let it = vals.iter().filter_map(Value::as_f64);
+    let x = match op {
+        "add" => it.sum(),
+        "mul" => it.product(),
+        "sub" => it.reduce(|a, b| a - b).unwrap_or(0.0),
+        "min" => it.fold(f64::MAX, f64::min),
+        _ => it.fold(f64::MIN, f64::max),
+    };
+    float((x * 1e6).round() / 1e6)
+}
+
+/// Uniform over [start,end), except spikes weigh `multiplier` times more.
+fn spread(start: i64, end: i64, spikes: &[Spike], u: f64) -> i64 {
+    let mut cuts: Vec<(i64, i64, f64)> = spikes
+        .iter()
+        .map(|s| (parse_time(&s.start).unwrap().max(start), parse_time(&s.end).unwrap().min(end), s.multiplier))
+        .filter(|s| s.0 < s.1)
+        .collect();
+    if cuts.is_empty() {
+        return start + (u * (end - start) as f64) as i64;
+    }
+    cuts.sort_by_key(|s| s.0);
+    let mut segs = vec![];
+    let mut at = start;
+    for (a, b, m) in cuts {
+        let a = a.max(at);
+        if a > at {
+            segs.push((at, a, 1.0));
+        }
+        if b > a {
+            segs.push((a, b, m));
+            at = b;
+        }
+    }
+    if end > at {
+        segs.push((at, end, 1.0));
+    }
+    let mut x = u * segs.iter().map(|s| (s.1 - s.0) as f64 * s.2).sum::<f64>();
+    for (a, b, m) in &segs {
+        let w = (b - a) as f64 * m;
+        if x < w {
+            return a + (x / m) as i64;
+        }
+        x -= w;
+    }
+    end - 1
+}
