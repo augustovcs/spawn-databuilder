@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "seed": 7,
+  "locale": "pt_BR",
+  "banks": {
+    "desc": ["Usado poucas vezes, sem marcas.", "Acompanha caixa e nota.", "Retirada no local.", "Aceito proposta.", "Funcionando perfeitamente.", "Pequeno risco na lateral."],
+    "msg": ["Ainda está disponível?", "Aceita pix?", "Faz entrega?", "Qual o menor valor?", "Posso buscar amanhã?"]
+  },
+  "tables": [
+    {"name": "sellers", "rows": 500, "fields": [
+      {"name": "id", "type": "serial"},
+      {"name": "name", "type": "full_name"},
+      {"name": "city", "type": "choice", "values": ["Joaçaba", "Chapecó", "Florianópolis", "Curitiba", "São Paulo"]},
+      {"name": "rating", "type": "float", "min": 2.5, "max": 5.0, "decimals": 1, "dist": "normal"}
+    ]},
+    {"name": "listings", "rows": 4000, "fields": [
+      {"name": "id", "type": "id", "prefix": "lst_"},
+      {"name": "seller_id", "type": "ref", "table": "sellers", "dist": "zipf"},
+      {"name": "category", "type": "choice", "values": ["eletronicos", "moveis", "veiculos", "moda"], "weights": [40, 30, 10, 20]},
+      {"name": "price_cents", "type": "int", "min": 1000, "max": 8000000, "dist": "lognormal"},
+      {"name": "sku", "type": "pattern", "pattern": "??-####"},
+      {"name": "description", "type": "text", "bank": "desc", "min": 1, "max": 3},
+      {"name": "created_at", "type": "timestamp", "start": "2026-01-01", "end": "2026-12-31", "iso": true},
+      {"name": "status", "type": "choice", "values": ["active", "sold", "removed"], "weights": [60, 30, 10]},
+      {"name": "sold_at", "type": "after", "from": "created_at", "min_secs": 3600, "max_secs": 2592000, "only_when": {"field": "status", "in": ["sold"]}},
+      {"name": "tags", "type": "list", "of": {"type": "choice", "values": ["novo", "usado", "troca", "entrega"]}, "min": 0, "max": 3}
+    ]},
+    {"name": "messages", "per": {"ref": "listing_id", "min": 1, "max": 6, "p": 0.5}, "fields": [
+      {"name": "id", "type": "serial"},
+      {"name": "listing_id", "type": "ref", "table": "listings"},
+      {"name": "body", "type": "text", "bank": "msg"},
+      {"name": "sent_at", "type": "after", "from": "listing_id.created_at", "min_secs": 60, "max_secs": 604800}
+    ]}
+  ]
+}
