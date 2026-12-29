@@ -1,0 +1,6 @@
+{
+  "name": "spawn-databuilder",
+  "version": "0.1.0",
+  "description": "Build large, coherent synthetic datasets from database schemas, OpenAPI, docs, JSON samples or plain text. A local Rust service generates; Claude only writes the spec.",
+  "license": "MIT"
+}

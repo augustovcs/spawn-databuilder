@@ -1,0 +1,5 @@
+{
+  "name": "spawn-databuilder",
+  "owner": {"name": "spawn-databuilder"},
+  "plugins": [{"name": "spawn-databuilder", "source": "./", "description": "Synthetic data builder backed by a local Rust service."}]
+}
