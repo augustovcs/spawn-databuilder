@@ -1,0 +1,24 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --release --locked
+      - run: cargo build --release --locked
+      - shell: bash
+        run: |
+          f=target/release/spawn-databuilder; [ -f "$f.exe" ] && f="$f.exe"
+          cp "$f" "spawn-databuilder-${{ matrix.os }}-$(basename "$f")"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes || true
+          gh release upload "$GITHUB_REF_NAME" spawn-databuilder-${{ matrix.os }}-* --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
