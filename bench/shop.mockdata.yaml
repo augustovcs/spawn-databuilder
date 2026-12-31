@@ -1,0 +1,25 @@
+seed: 1
+tables:
+  customers:
+    rows: 100000
+    columns:
+      id: { type: integer, primaryKey: true }
+      name: { type: string, faker: person.fullName }
+      email: { type: email, unique: true }
+      signup_date: { type: datetime, min: "2025-01-01", max: "2025-12-31" }
+  orders:
+    rows: 500000
+    columns:
+      id: { type: integer, primaryKey: true }
+      customer_id: { type: integer, ref: customers.id, distribution: zipf }
+      placed_at: { type: datetime, after: customer_id.signup_date, within: 90 }
+      status: { type: string, enum: [new, paid, shipped] }
+      total_cents: { type: integer, min: 500, max: 50000 }
+  refunds:
+    rows: 50000
+    columns:
+      id: { type: integer, primaryKey: true }
+      order_id: { type: integer, ref: orders.id, unique: true }
+      # mockdata has no rule bounding a child amount by its parent's amount
+      amount_cents: { type: integer, min: 50, max: 50000 }
+      created_at: { type: datetime, after: order_id.placed_at, within: 30 }
