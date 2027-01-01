@@ -262,38 +262,87 @@ def post(url, body):
     return json.load(urllib.request.urlopen(req, timeout=1800))
 
 
-def engine(url):
-    spec = (ROOT / "examples/stripe-billing.json").as_posix()
-    rows, bars = [], []
-    for target in (10_000, 100_000, 1_000_000):
-        job = {"spec_path": spec, "target_rows": target}
+def peak_mb(process):
+    """Highest working set the service reached so far (Windows only)."""
+    if os.name != "nt":
+        return None
+    import ctypes
+    from ctypes import wintypes
+
+    class Counters(ctypes.Structure):
+        _fields_ = [("cb", wintypes.DWORD), ("faults", wintypes.DWORD)] + [(f"s{i}", ctypes.c_size_t) for i in range(8)]
+
+    c = Counters()
+    c.cb = ctypes.sizeof(c)
+    ctypes.windll.psapi.GetProcessMemoryInfo(wintypes.HANDLE(int(process._handle)), ctypes.byref(c), c.cb)
+    return round(c.s0 / 1048576)
+
+
+def engine(url, process, args):
+    spec = pathlib.Path(args.spec).resolve() if args.spec else ROOT / "examples/stripe-billing.json"
+    work = pathlib.Path(tempfile.gettempdir()) / "spawn-engine-bench"
+    shutil.rmtree(work, ignore_errors=True)
+    # target MB per volume; None is the spec's own row counts
+    sizes = [256, 1024, None] if args.spec else [1, 10, 100]
+
+    def generate(size, fmt, out, **extra):
+        job = {"spec_path": spec.as_posix(), **({"target_mb": size} if size else {})}
         plan = post(url + "/plan", job)
-        seconds, out = [], pathlib.Path(tempfile.gettempdir()) / "spawn-engine-bench"
-        for _ in range(3):
-            receipt = post(url + "/generate", {**job, "confirm": plan["confirm"], "out_dir": out.as_posix(),
-                                               "record": False})
-            seconds.append(receipt["seconds"])
-        made = sum(receipt["rows"].values())
-        median = statistics.median(seconds)
-        rows.append([target, made, median, round(sum(receipt["files"].values()) / 1048576, 1)])
-        bars.append({"label": f"{made:,} rows", "value": median})
-    shutil.rmtree(out, ignore_errors=True)
-    publish({"id": f"engine-{dt.datetime.now():%Y%m%d-%H%M}", "title": "Engine: time by volume", "type": "engine",
+        return post(url + "/generate", {**job, **extra, "confirm": plan["confirm"], "formats": [fmt], "out_dir": out.as_posix(), "record": False})
+
+    mb = lambda receipt: sum(receipt["files"].values()) / 1048576
+    volumes, times, speeds = [], [], []
+    for size in sizes:
+        runs = [generate(size, "jsonl", work / "jsonl") for _ in range(3)]
+        seconds = statistics.median(r["seconds"] for r in runs)
+        made, written = sum(runs[0]["rows"].values()), mb(runs[0])
+        label = f"{written / 1024:.2f} GB" if written >= 1000 else f"{written:.0f} MB"
+        volumes.append([label, made, len(runs[0]["rows"]), ", ".join(str(r["seconds"]) for r in runs), seconds, round(written / seconds)])
+        times.append({"label": label, "value": seconds})
+        speeds.append({"label": label, "value": round(written / seconds)})
+        print(volumes[-1], flush=True)
+    peak_generate = peak_mb(process)
+
+    # the last volume stays on disk for the validator, then the other formats at the same size
+    started = time.time()
+    check = post(url + "/validate", {"spec_path": spec.as_posix(), "out_dir": (work / "jsonl").as_posix()})
+    validation = round(time.time() - started, 1)
+    peak_validate = peak_mb(process)
+    formats = [["jsonl", seconds, round(written)]]
+    shutil.rmtree(work / "jsonl", ignore_errors=True)
+    for fmt in ("sqlite", "postgres"):
+        r = generate(sizes[-1], fmt, work / fmt)
+        formats.append([fmt, r["seconds"], round(mb(r))])
+        print(formats[-1], flush=True)
+        shutil.rmtree(work / fmt, ignore_errors=True)
+    if args.sample:  # a small Postgres script to load into a real database
+        generate(40, "postgres", pathlib.Path(args.sample).resolve(), data_only=True)
+
+    publish({"id": f"engine-{dt.datetime.now():%Y%m%d-%H%M}", "title": f"Engine: {spec.stem}, up to {volumes[-1][0]}", "type": "engine",
              "mode": "single", "date": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "skill_version": skill_version(),
-             "note": "examples/stripe-billing.json, JSONL, median of 3 runs on this machine.",
-             "charts": [{"title": "Generation time", "unit": "s", "bars": bars}],
-             "tables": [{"title": "Runs", "columns": ["rows asked", "rows made", "median (s)", "MB"], "rows": rows}]})
-    print(json.dumps(rows))
+             "note": f"{spec.name} on this machine, no model involved. JSONL volumes: median of 3 runs. Other formats: one run.",
+             "charts": [{"title": "Generation time (JSONL)", "unit": "s", "bars": times},
+                        {"title": "Throughput (JSONL)", "unit": "MB/s", "bars": speeds},
+                        {"title": "Time by output format, full size", "unit": "s", "bars": [{"label": f[0], "value": f[1]} for f in formats]},
+                        {"title": "Peak memory of the service", "unit": "MB",
+                         "bars": [{"label": "generating", "value": peak_generate or 0}, {"label": "validating", "value": peak_validate or 0}]}],
+             "tables": [{"title": "Volumes", "columns": ["size", "rows", "tables", "runs (s)", "median (s)", "MB/s"], "rows": volumes},
+                        {"title": "Full size by format", "columns": ["format", "seconds", "MB on disk"], "rows": formats},
+                        {"title": "Validation of the full size", "columns": ["seconds", "violations", "rows checked"],
+                         "rows": [[validation, check["violations"], sum(check["rows"].values())]]}]})
+    shutil.rmtree(work, ignore_errors=True)
+    print(json.dumps({"validation_s": validation, "violations": check["violations"], "by_rule": check["by_rule"],
+                      "peak_mb": [peak_generate, peak_validate]}))
 
 
 def main(args):
     jobs = [] if args.type == "engine" else jobs_of(args)
-    what = f"{len(jobs)} headless Claude runs, spending real tokens" if jobs else "3 volumes up to 1,000,000 rows, 3 times each"
+    what = f"{len(jobs)} headless Claude runs, spending real tokens" if jobs else f"Engine only, no model: {args.spec or 'example spec'} at 3 volumes (3 runs each), then SQLite and Postgres"
     if not approve(f"Run the {args.type} benchmark?\n\n{what}.\nData is generated without asking again until it ends."):
         sys.exit("not approved")
     process, url = start_service()
     try:
-        engine(url) if args.type == "engine" else agents(args, jobs)
+        engine(url, process, args) if args.type == "engine" else agents(args, jobs)
     finally:
         stop_service(process)
 
@@ -304,6 +353,8 @@ if __name__ == "__main__":
     ap.add_argument("--mode", choices=["single", "multi"], default="single")
     ap.add_argument("--model", choices=list(MODELS), default="sonnet")
     ap.add_argument("--cases", help="comma separated case ids")
+    ap.add_argument("--spec", help="engine: measure this spec at 256 MB, 1 GB and its own size")
+    ap.add_argument("--sample", help="engine: also write a 40 MB Postgres script into this folder")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--id", help="reuse a result id")
     main(ap.parse_args())

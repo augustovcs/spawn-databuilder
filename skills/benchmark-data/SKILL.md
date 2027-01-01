@@ -1,7 +1,7 @@
 ---
 name: benchmark-data
 description: Run a Spawn benchmark and show it at /benchmark. type=rules (does Claude extract and enforce the input's rules), type=agents (plugin against Claude writing a script), type=engine (speed by volume). mode=single or mode=multi (Haiku, Sonnet and Opus).
-argument-hint: "type=rules|agents|engine [mode=single|multi] [model=haiku|sonnet|opus] [cases=id,id]"
+argument-hint: "type=rules|agents|engine [mode=single|multi] [model=haiku|sonnet|opus] [cases=id,id] [spec=path]"
 ---
 
 # benchmark-data
@@ -9,6 +9,8 @@ argument-hint: "type=rules|agents|engine [mode=single|multi] [model=haiku|sonnet
 Run `serve-data` first. Needs Python 3.
 
 Read `type`, `mode`, `model` and `cases` from the arguments. Defaults: `type=rules mode=single model=sonnet`.
+
+`type=engine` takes `spec=path` (`--spec`) to measure that spec at 256 MB, 1 GB and full size, with validation, formats and memory.
 
 `rules` and `agents` start one headless Claude per case, model and contestant and spend real tokens. Before running them, tell the user how many runs that is (10 cases; multi triples it, agents doubles it) and wait for a yes.
 
