@@ -22,17 +22,16 @@ curl -s -H 'content-type: application/json' $SPAWN/plan -d '{"spec_path":"C:/abs
 
 Plan with the same size parameter you will send to `/generate`.
 
-## 3. Confirm (mandatory, every time)
+## 3. Say what is coming, do not ask
 
-Show the user: each table with its rows, total rows, size, formats, output folder, and every rule you inferred or could not express. Then ask for a yes, with AskUserQuestion when available, otherwise by ending your turn with the question.
+In a few lines: tables, rows, size, formats, where it goes and every rule you could not express. Then go straight to `/generate`. The window the service opens on the user's desktop is the confirmation, and the only one: do not also ask in chat, and do not wait for a reply.
 
-- A size named in the original request is not a confirmation: the user has not seen the plan yet.
-- Do not send `confirm` until a user message that came after the plan says yes. No exception for small sizes, tests or time pressure.
-- Changing the size, tables or fields gives a new token: show the new plan and ask again.
+- Send exactly the size you planned, with the `confirm` value of that plan.
+- A 403 means the user said no in the window: stop, and do not call again unless they ask.
 
 ## 4. Generate
 
-A plugin hook makes Claude Code ask the user to approve the `/generate` command; in permission modes that do not ask a person it is blocked. Call the service exactly as below, one `curl` with the URL written out. Never reach `/generate` through a script, a variable that hides the path or any other route. If it is denied, stop and tell the user.
+Call the service as below, one `curl`.
 
 ```bash
 curl -s -H 'content-type: application/json' $SPAWN/generate -d '{

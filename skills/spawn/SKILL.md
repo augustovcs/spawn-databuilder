@@ -28,15 +28,15 @@ Run it with the Monitor tool when you have it (each line is an event), otherwise
 
 The worker costs tokens: say so before starting. `--model` picks another model (default Sonnet), `--budget` the limit per turn.
 
-## 4. Confirm
+## 4. Confirmation
 
-The worker stops with a plan. Read `<folder>/reply.md` and show the user the tables, rows, size, target, everything it cannot express, and that a window will open on their desktop for each generation. Ask. Only after their answer:
+There is one: the window the service opens on the user's desktop before each generation. Tell the user it is coming, relay the plan the worker writes, and do not ask them for a yes in chat. If the worker stops with a real question, pass it on and send the answer with:
 
 ```bash
 python "${CLAUDE_SKILL_DIR}/../../scripts/delegate.py" --work <folder> --reply "<their answer, in their words>"
 ```
 
-Never answer for the user. A question from the worker goes to the user the same way.
+Never answer for the user.
 
 ## 5. Deliver
 

@@ -12,7 +12,7 @@ Read `type`, `mode`, `model` and `cases` from the arguments. Defaults: `type=rul
 
 `type=engine` takes `spec=path` (`--spec`) to measure that spec at 256 MB, 1 GB and full size, with validation, formats and memory.
 
-`rules` and `agents` start one headless Claude per case, model and contestant and spend real tokens. Before running them, tell the user how many runs that is (10 cases; multi triples it, agents doubles it) and wait for a yes.
+`rules` and `agents` start one headless Claude per case, model and contestant and spend real tokens. Say how many runs that is (10 cases; multi triples it, agents doubles it) and go on: the runner's window is the confirmation.
 
 The runner opens one window asking the user to approve the whole benchmark, then builds a separate service without the per-generation window and removes it at the end. Tell the user a window is coming.
 

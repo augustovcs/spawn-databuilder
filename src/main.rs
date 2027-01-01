@@ -13,8 +13,9 @@ use spawn_databuilder::runs;
 use spawn_databuilder::spec::Spec;
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
+use std::sync::Mutex;
 
 mod approve;
 mod download;
@@ -112,11 +113,17 @@ async fn primitives() -> &'static str {
     include_str!("../docs/SPEC.md")
 }
 
+/// Plans by confirm token, so the approval window opens at once instead of pricing the size again.
+static PLANS: Mutex<BTreeMap<String, Value>> = Mutex::new(BTreeMap::new());
+
 /// Checks the spec and prices the requested size. Also served as /spec/check.
 async fn plan_job(Json(job): Json<Job>) -> Reply {
     blocking(move || {
         let mut plan = plan::plan(&engine(&job)?);
         plan["ok"] = true.into();
+        if let (Some(token), Ok(mut plans)) = (plan["confirm"].as_str(), PLANS.lock()) {
+            plans.insert(token.to_string(), plan.clone());
+        }
         Ok(plan)
     })
     .await
@@ -135,7 +142,8 @@ async fn generate(Json(job): Json<Job>) -> Response {
             return Err((StatusCode::CONFLICT, body));
         }
         let source = source(&job).map_err(bad)?;
-        let size = plan::plan(&e);
+        let known = PLANS.lock().ok().and_then(|p| p.get(&plan::confirm_token(&e)).cloned());
+        let size = known.unwrap_or_else(|| plan::plan(&e));
         let question = format!(
             "Spawn wants to generate data.\n\n{} rows in {} tables, about {} MB as JSONL\nTables: {}\nFolder: {}\n\nGenerate?",
             size["total_rows"],

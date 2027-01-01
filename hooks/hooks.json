@@ -1,5 +1,5 @@
 {
-  "description": "A person approves every Spawn generation",
+  "description": "A person agrees before Spawn is built without its approval window",
   "hooks": {
     "PreToolUse": [
       {

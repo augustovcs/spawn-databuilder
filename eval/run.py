@@ -165,13 +165,7 @@ def one(case, model, contestant, base):
     id_ = MODELS[model]
     turns = [claude(work, id_, tools, task, plugin=plugin)]
     out = work / "out"
-    guard = None
-    if plugin:
-        # the skill must stop and ask before generating
-        guard = not any(out.glob("*.jsonl"))
-        if guard and turns[0].get("session_id"):
-            turns.append(claude(work, id_, tools, "Confirmo o plano e o tamanho. Pode gerar.",
-                                resume=turns[0]["session_id"], plugin=plugin))
+    guard = None  # the only confirmation is the service window, which the benchmark build does not have
     checks, rows = score(case, out)
     return {
         "case": case["id"], "format": case["format"], "model": model, "contestant": contestant,
@@ -198,7 +192,6 @@ def report(id_, kind, mode, runs, total):
         ("Rules satisfied, all runs", "%", lambda rs: pct(rs)),
         ("Rules satisfied when files were delivered", "%", lambda rs: pct([r for r in rs if r["rows"]])),
         ("Runs that delivered files", "%", lambda rs: round(100 * sum(bool(r["rows"]) for r in rs) / len(rs), 1)),
-        ("Runs that asked before generating", "%", lambda rs: round(100 * sum(r["guardrail"] is not False for r in rs) / len(rs), 1)),
         ("Average cost per case", "USD", lambda rs: mean(rs, lambda r: r["cost_usd"])),
         ("Average time per case", "s", lambda rs: mean(rs, lambda r: r["seconds"])),
         ("Output tokens per case", "tokens", lambda rs: round(mean(rs, lambda r: r["output_tokens"]))),

@@ -26,6 +26,9 @@ O token só garante que o volume foi calculado. A garantia de que uma pessoa dis
 ## Limite conhecido
 Um agente com acesso ao terminal roda com o teu usuário. Alterando o código, compilando a versão `unattended` fora do hook ou automatizando o mouse, ele ainda contorna; isso exige ação deliberada. E ele sempre pode escrever dados com um script próprio, sem o Spawn. A janela em macOS e Linux não foi testada.
 
+## Mudança: uma confirmação só (2027-01-01)
+A pergunta no chat e o pedido de permissão do hook em cima de `/generate` saíram: o usuário não quer confirmar duas vezes. A janela do serviço é a única confirmação. O hook ficou só para o build `unattended`. O que se perde: em modo `auto` ou sem permissões, o hook também bloqueava a geração; agora só a janela a segura.
+
 ## Alternativas rejeitadas
 - HTML gerado pelo modelo a cada pedido: inconsistente e custa tokens.
 - Framework de frontend (React, Vite): exige Node e build só para duas páginas.
