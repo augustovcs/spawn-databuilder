@@ -1,6 +1,6 @@
 ---
 name: validate-data
-description: Check generated data against the spec rules and the rule ledger (keys, references, state and sum rules, JSON Schema), fix the spec and regenerate until it passes.
+description: Step of a Spawn worker run (a normal session starts with the spawn skill). Check generated data against the spec rules and the rule ledger (keys, references, state and sum rules, JSON Schema), fix the spec and regenerate until it passes.
 ---
 
 # validate-data

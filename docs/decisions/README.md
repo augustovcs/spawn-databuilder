@@ -13,3 +13,4 @@ A numeração é a ordem de construção. "Aceito" = decidido. Decisões novas e
 9. [Validação, eval e benchmark](ADR-009-prova.md) (Aceito)
 10. [Plugin, skills e publicação](ADR-010-plugin.md) (Aceito)
 11. [Painel web fixo e confirmação de tamanho](ADR-011-painel-e-confirmacao.md) (Aceito)
+12. [Orquestrador e trabalhador isolado](ADR-012-orquestrador-e-trabalhador.md) (Aceito)

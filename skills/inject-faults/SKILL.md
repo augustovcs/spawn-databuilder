@@ -1,6 +1,6 @@
 ---
 name: inject-faults
-description: Add controlled dirty data, business failures and traffic spikes to a spawn-databuilder spec to test how a system copes.
+description: Step of a Spawn worker run (a normal session starts with the spawn skill). Add controlled dirty data, business failures and traffic spikes to a spawn-databuilder spec to test how a system copes.
 ---
 
 # inject-faults

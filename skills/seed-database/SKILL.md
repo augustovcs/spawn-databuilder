@@ -1,6 +1,6 @@
 ---
 name: seed-database
-description: Load generated data into a development or test database (SQLite or Postgres).
+description: Step of a Spawn worker run (a normal session starts with the spawn skill). Load generated data into a development or test database (SQLite or Postgres).
 ---
 
 # seed-database
@@ -12,7 +12,13 @@ SQLite, appending into existing tables (columns matched by name):
 curl -s -H 'content-type: application/json' $SPAWN/load -d '{"spec_path":"C:/abs/spec.json","out_dir":"C:/abs/out","sqlite_path":"C:/abs/app.db"}'
 ```
 
-Postgres: `data.sql` from `generate-data` (format `postgres`):
+Postgres: `data.sql` from `generate-data` (format `postgres`, `"data_only": true` when the tables exist). Load it in one transaction, so a rejected row leaves the database as it was. Tables in schemas other than `public` need the search path:
+```bash
+docker exec -i <container> psql -U <user> -d <db> -q -v ON_ERROR_STOP=1 --single-transaction -c "SET search_path = <schemas>, public" -f - < C:/abs/out/data.sql
+```
+For a large volume, load a small sample first (`target_mb` of a few dozen), fix what the database rejects, empty the tables you filled, then generate the full size. Each generation opens an approval window: say how many to expect. Afterwards count the rows per table in the database.
+
+Without Docker:
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -f C:/abs/out/data.sql
 ```

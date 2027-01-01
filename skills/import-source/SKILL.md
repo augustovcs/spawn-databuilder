@@ -1,6 +1,6 @@
 ---
 name: import-source
-description: Turn a database schema, OpenAPI or Swagger file, AsyncAPI, GraphQL or Prisma schema, documentation link, JSON sample, JSON Schema or plain text description into entities, relations and a rule ledger for spawn-databuilder.
+description: Step of a Spawn worker run (a normal session starts with the spawn skill). Turn a database schema, OpenAPI or Swagger file, AsyncAPI, GraphQL or Prisma schema, documentation link, JSON sample, JSON Schema or plain text description into entities, relations and a rule ledger for spawn-databuilder.
 ---
 
 # import-source

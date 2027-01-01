@@ -1,6 +1,6 @@
 ---
 name: design-spec
-description: Write and check a spawn-databuilder spec (JSON) from imported entities and rules, and confirm volumes and assumptions with the user.
+description: Step of a Spawn worker run (a normal session starts with the spawn skill). Write and check a spawn-databuilder spec (JSON) from imported entities and rules, and confirm volumes and assumptions with the user.
 ---
 
 # design-spec
@@ -14,7 +14,11 @@ Run `serve-data` first and read `GET /primitives`. The spec may only use what is
    ```bash
    curl -s -H 'content-type: application/json' -d '{"spec_path":"C:/abs/spec.json"}' $SPAWN/plan
    ```
-5. Walk the rule ledger from `import-source` line by line against the spec. Each line is either expressed or reported to the user as not expressible.
+5. The target is an existing database: its constraints are part of the ledger, and the output must load without changing its schema.
+   - Composite primary key: a `hidden` serial field is the engine's key. Make the combination unique structurally (one child per parent, or a `sequence` per parent), never by luck.
+   - Composite foreign key: a `hidden` `ref` to the parent row, then `copy` each column from it.
+   - Tables are written in the order of their references. If you replace a reference with plain numbers, keep a `hidden` `ref` to that table or it may load too late.
+6. Walk the rule ledger from `import-source` line by line against the spec. Each line is either expressed or reported to the user as not expressible.
 
 Do not plan a post-processing script for what the spec cannot express: generate what it can and report the rest.
 

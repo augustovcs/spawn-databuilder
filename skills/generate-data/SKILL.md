@@ -1,6 +1,6 @@
 ---
 name: generate-data
-description: Generate the dataset from a spawn-databuilder spec as JSONL, SQLite and/or a Postgres COPY script, at a chosen size (rows or GB), after the user confirms it. Opens the result in the web panel.
+description: Step of a Spawn worker run (a normal session starts with the spawn skill). Generate the dataset from a spawn-databuilder spec as JSONL, SQLite and/or a Postgres COPY script, at a chosen size (rows or GB), after the user confirms it. Opens the result in the web panel.
 argument-hint: "[rows=N | mb=N | gb=N] [formats=jsonl,sqlite,postgres]"
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: extend-engine
-description: Add a missing primitive to the spawn-databuilder Rust engine, with a test, when a rule cannot be expressed in the spec.
+description: Step of a Spawn worker run (a normal session starts with the spawn skill). Add a missing primitive to the spawn-databuilder Rust engine, with a test, when a rule cannot be expressed in the spec.
 ---
 
 # extend-engine

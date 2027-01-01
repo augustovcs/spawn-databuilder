@@ -13,13 +13,15 @@ has() { printf '%s' "$input" | grep -qiE "$1"; }
 calls_generate() { has '/generate([^A-Za-z0-9_.-]|$)' && has 'curl|wget|http|Invoke-|urllib|requests'; }
 # the build without the service's approval window
 builds_unattended() { has 'unattended' && has 'cargo|--features'; }
-calls_generate || builds_unattended || exit 0
+# a worker spends tokens and generates on the user's behalf
+starts_worker() { has 'delegate\.py'; }
+calls_generate || builds_unattended || starts_worker || exit 0
 
 mode="$(printf '%s' "$input" | grep -oE '"permission_mode" *: *"[^"]*"' | head -1 | sed -E 's/.*: *"//; s/"$//')"
 case "$mode" in
   default | acceptEdits | plan)
     decision=ask
-    reason="Spawn is about to generate data. Approve only if you saw the plan (tables, rows, size) and agree with it."
+    reason="Spawn is about to start a worker or generate data. Approve only if this is what you asked for, and for a generation only if you saw the plan (tables, rows, size)."
     ;;
   *)
     decision=deny

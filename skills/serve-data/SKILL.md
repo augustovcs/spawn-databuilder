@@ -1,6 +1,6 @@
 ---
 name: serve-data
-description: Build (first time) and start the local Spawn service and its web panel. Run this before any other spawn-databuilder skill; all generation goes through the service.
+description: Step of a Spawn worker run (a normal session starts with the spawn skill). Build (first time) and start the local Spawn service and its web panel. Run this before any other spawn-databuilder skill; all generation goes through the service.
 ---
 
 # serve-data

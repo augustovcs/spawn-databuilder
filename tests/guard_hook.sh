@@ -17,6 +17,8 @@ check deny "" "$GEN"
 check ask default 'curl -s $SPAWN/generate -d {}'
 check pass default 'curl -s http://127.0.0.1:47613/plan -d @job.json'
 check pass default 'cat spawn/generate.json'
+check ask default 'python scripts/delegate.py --work w --request w/request.md'
+check deny bypassPermissions 'python scripts/delegate.py --work w --reply sim'
 check ask default 'cargo build --release --features unattended'
 check deny auto 'cargo run --features unattended'
 check pass default 'grep -rn unattended docs'
