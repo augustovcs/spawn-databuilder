@@ -2,3 +2,4 @@
 /bench/out
 /bench/node_modules
 /bench/.venv
+__pycache__/

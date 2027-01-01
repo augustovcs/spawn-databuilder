@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hotel reservations",
+  "$defs": {
+    "Room": {
+      "type": "object",
+      "required": ["id", "type", "capacity", "nightly_rate_cents"],
+      "properties": {
+        "id": {"type": "integer", "minimum": 1},
+        "type": {"enum": ["single", "double", "suite"]},
+        "capacity": {"type": "integer", "minimum": 1, "maximum": 6},
+        "nightly_rate_cents": {"type": "integer", "minimum": 8000, "maximum": 120000}
+      }
+    },
+    "Booking": {
+      "type": "object",
+      "required": ["id", "room_id", "guest_email", "checkin", "checkout", "nights", "nightly_rate_cents", "total_cents", "status"],
+      "properties": {
+        "id": {"type": "integer", "minimum": 1},
+        "room_id": {"type": "integer", "description": "An existing Room id"},
+        "guest_email": {"type": "string", "format": "email"},
+        "checkin": {"type": "string", "format": "date-time"},
+        "checkout": {"type": "string", "format": "date-time", "description": "Exactly 'nights' days after checkin"},
+        "nights": {"type": "integer", "minimum": 1, "maximum": 14},
+        "nightly_rate_cents": {"type": "integer", "description": "Copied from the booked room"},
+        "total_cents": {"type": "integer", "description": "nights multiplied by nightly_rate_cents"},
+        "status": {"enum": ["confirmed", "checked_in", "checked_out", "canceled"]},
+        "canceled_at": {"type": ["string", "null"], "format": "date-time", "description": "Present only when status is canceled, and before checkin"}
+      }
+    }
+  }
+}

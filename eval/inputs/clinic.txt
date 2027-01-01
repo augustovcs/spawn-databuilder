@@ -1,0 +1,9 @@
+Tenho uma clínica pequena e quero dados de teste.
+
+Cada paciente tem nome e data de nascimento, e nasceu antes de 2015. Temos uns poucos médicos, cada um com uma especialidade: clinico, dermatologia ou pediatria.
+
+A consulta liga um paciente a um médico. Tem início e fim, e dura 30 ou 60 minutos, nunca outro valor. As consultas são todas de 2026. O status é agendada, realizada, cancelada ou faltou.
+
+O valor fica entre R$ 150 e R$ 400, guardado em centavos. Consulta cancelada tem valor zero.
+
+Só consulta realizada tem data de pagamento (pago_em), e o pagamento nunca acontece antes do fim da consulta. Nem toda realizada foi paga ainda.

@@ -1,0 +1,260 @@
+"""Benchmarks for Spawn. Results are published to ~/.spawn/benchmarks and shown at /benchmark.
+
+  python eval/run.py --type rules  --mode single [--model sonnet] [--cases a,b]
+  python eval/run.py --type rules  --mode multi
+  python eval/run.py --type agents --mode single          (plugin against Claude writing a script)
+  python eval/run.py --type engine
+
+`rules` and `agents` start one headless Claude per case and spend real tokens.
+"""
+import argparse, concurrent.futures as pool, datetime as dt, hashlib, json, os, pathlib, shutil
+import statistics, subprocess, sys, tempfile, threading, time, urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+HOME = pathlib.Path(os.environ.get("SPAWN_HOME") or pathlib.Path.home() / ".spawn")
+MODELS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-6", "opus": "claude-opus-5-6"}
+ROWS = 2000
+LOCK = threading.Lock()
+
+
+def skill_version():
+    h = hashlib.sha1()
+    for f in sorted((ROOT / "skills").glob("*/SKILL.md")):
+        h.update(f.read_bytes().replace(b"\r\n", b"\n"))
+    return h.hexdigest()[:8]
+
+
+def bash():
+    # on Windows a plain "bash" can resolve to WSL, which cannot run these scripts
+    if os.name == "nt" and shutil.which("git"):
+        # git.exe sits in Git\\cmd or Git\\mingw64\\bin depending on the shell
+        for folder in pathlib.Path(shutil.which("git")).resolve().parents:
+            if (folder / "bin/bash.exe").is_file() and (folder / "cmd/git.exe").is_file():
+                return str(folder / "bin/bash.exe")
+    return "bash"
+
+
+def service():
+    out = subprocess.run([bash(), (ROOT / "scripts/ensure-service.sh").as_posix()], capture_output=True, text=True, check=True)
+    return out.stdout.strip().splitlines()[-1]
+
+
+def publish(result):
+    folder = HOME / "benchmarks"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{result['id']}.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+# ---- scoring -----------------------------------------------------------------
+
+def ts(value):
+    if isinstance(value, (int, float)):
+        return float(value)
+    d = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return d.replace(tzinfo=d.tzinfo or dt.timezone.utc).timestamp()
+
+
+def ix(rows, key="id"):
+    return {r[key]: r for r in rows}
+
+
+def grp(rows, key):
+    out = {}
+    for r in rows:
+        out.setdefault(r[key], []).append(r)
+    return out
+
+
+def opt(rows, key):
+    """Rows where an optional field is filled. A column that is always null fails the rule."""
+    filled = [r for r in rows if r[key] is not None]
+    if not filled:
+        raise ValueError(f"{key} is always null")
+    return filled
+
+
+def score(case, out_dir):
+    tables = [t.split("(")[0].strip(" ,") for t in case["tables"].split(")") if t.strip()]
+    data = {}
+    for t in tables:
+        path = out_dir / f"{t}.jsonl"
+        data[t] = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()] if path.is_file() else []
+    empty = [t for t in tables if not data[t]]
+    checks = []
+    for rule, text, expr in case["rules"]:
+        try:
+            ok = not empty and bool(eval(expr, {"ts": ts, "ix": ix, "grp": grp, "opt": opt, **data}))
+            why = f"empty tables: {', '.join(empty)}" if empty else ""
+        except Exception as e:  # a missing column or wrong type is a failed rule
+            ok, why = False, f"{type(e).__name__}: {e}"
+        checks.append({"rule": rule, "text": text, "ok": ok, "why": why})
+    return checks, sum(map(len, data.values()))
+
+
+# ---- agent runs --------------------------------------------------------------
+
+def claude(work, model, tools, prompt, extra=(), resume=None, plugin=False):
+    cmd = [shutil.which("claude"), "-p", "--model", model, "--setting-sources", "project",
+           "--output-format", "json", "--max-budget-usd", "3", "--allowedTools", *tools]
+    if plugin:
+        cmd += ["--plugin-dir", str(ROOT)]
+    if resume:
+        cmd += ["--resume", resume]
+    env = {**os.environ, "SPAWN_NO_OPEN": "1"}
+    p = subprocess.run(cmd + list(extra), input=prompt, cwd=work, env=env, capture_output=True,
+                       text=True, encoding="utf-8", timeout=1500)
+    try:
+        return json.loads(p.stdout)
+    except ValueError:
+        return {"is_error": True, "result": (p.stderr or p.stdout)[-500:]}
+
+
+def fetch(case, work):
+    target = work / case["file"]
+    if "path" in case:
+        shutil.copy(ROOT / "eval" / case["path"], target)
+    else:
+        req = urllib.request.Request(case["url"], headers={"User-Agent": "spawn-eval"})
+        target.write_bytes(urllib.request.urlopen(req, timeout=60).read())
+
+
+def one(case, model, contestant, base):
+    work = base / model / contestant / case["id"]
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    fetch(case, work)
+    task = (f"Generate synthetic test data from the input file ./{case['file']} ({case['format']}).\n"
+            f"Tables and exact field names: {case['tables']}.\n"
+            f"Write one JSONL file per table into ./out, named <table>.jsonl. "
+            f"Follow every rule the input states or implies. Size: about {ROWS} rows in total.\n")
+    plugin = contestant == "spawn"
+    if plugin:
+        task = "Use the spawn-databuilder plugin: activate its skills with the Skill tool and follow them.\n" + task
+        tools = ["Skill", "Read", "Write", "Edit", "Glob", "Grep", "Bash(curl *)", "Bash(bash *)"]
+    else:
+        task += "Write a Python script (standard library only) that generates them. Do not ask questions.\n"
+        tools = ["Read", "Write", "Edit", "Glob", "Grep", "Bash(python *)"]
+    id_ = MODELS[model]
+    turns = [claude(work, id_, tools, task, plugin=plugin)]
+    out = work / "out"
+    guard = None
+    if plugin:
+        # the skill must stop and ask before generating
+        guard = not any(out.glob("*.jsonl"))
+        if guard and turns[0].get("session_id"):
+            turns.append(claude(work, id_, tools, "Confirmo o plano e o tamanho. Pode gerar.",
+                                resume=turns[0]["session_id"], plugin=plugin))
+    checks, rows = score(case, out)
+    return {
+        "case": case["id"], "format": case["format"], "model": model, "contestant": contestant,
+        "passed": sum(c["ok"] for c in checks), "rules": len(checks), "checks": checks, "rows": rows,
+        "guardrail": guard,
+        "seconds": round(sum(t.get("duration_ms", 0) for t in turns) / 1000, 1),
+        "cost_usd": round(sum(t.get("total_cost_usd", 0) for t in turns), 4),
+        "output_tokens": sum(t.get("usage", {}).get("output_tokens", 0) for t in turns),
+        "error": any(t.get("is_error") for t in turns),
+        "reply": str(turns[-1].get("result", ""))[:600], "work": str(work),
+    }
+
+
+def report(id_, kind, mode, runs, total):
+    keys = sorted({(r["contestant"], r["model"]) for r in runs})
+    label = (lambda k: f"{k[0]} / {k[1]}") if kind == "agents" else (lambda k: k[1])
+    of = {k: [r for r in runs if (r["contestant"], r["model"]) == k] for k in keys}
+    mean = lambda rs, f: round(statistics.mean(f(r) for r in rs), 3)
+    charts = [
+        ("Regras atendidas", "%", lambda rs: round(100 * sum(r["passed"] for r in rs) / max(1, sum(r["rules"] for r in rs)), 1)),
+        ("Custo médio por caso", "US$", lambda rs: mean(rs, lambda r: r["cost_usd"])),
+        ("Tempo médio por caso", "s", lambda rs: mean(rs, lambda r: r["seconds"])),
+        ("Tokens de saída por caso", "tokens", lambda rs: round(mean(rs, lambda r: r["output_tokens"]))),
+    ]
+    guard = lambda r: "não se aplica" if r["guardrail"] is None else "parou e pediu" if r["guardrail"] else "FALHOU"
+    result = {
+        "id": id_, "title": f"{'Extração de regras' if kind == 'rules' else 'Spawn x script'} ({mode})",
+        "type": kind, "mode": mode, "date": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "skill_version": skill_version(),
+        "note": f"{len(runs)} de {total} execuções. Uma rodada por combinação; gabarito escrito por Claude, sem revisão humana.",
+        "charts": [{"title": t, "unit": u, "bars": [{"label": label(k), "value": f(of[k])} for k in keys]} for t, u, f in charts],
+        "tables": [
+            {"title": "Por caso", "columns": ["caso", "formato", "modelo", "quem", "regras", "confirmação", "linhas", "s", "US$"],
+             "rows": [[r["case"], r["format"], r["model"], r["contestant"], f"{r['passed']}/{r['rules']}", guard(r), r["rows"], r["seconds"], r["cost_usd"]]
+                      for r in sorted(runs, key=lambda r: (r["case"], r["contestant"], r["model"]))]},
+            {"title": "Regras que falharam", "columns": ["caso", "modelo", "quem", "regra", "motivo"],
+             "rows": [[r["case"], r["model"], r["contestant"], c["text"], c["why"]] for r in runs for c in r["checks"] if not c["ok"]]},
+        ],
+    }
+    publish(result)
+    (ROOT / "eval/results").mkdir(exist_ok=True)
+    keep = [{k: v for k, v in r.items() if k != "work"} for r in runs]
+    (ROOT / f"eval/results/{id_}.json").write_text(json.dumps({**result, "runs": keep}, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def agents(args):
+    cases = json.loads((ROOT / "eval/cases.json").read_text(encoding="utf-8"))
+    if args.cases:
+        cases = [c for c in cases if c["id"] in args.cases.split(",")]
+    models = list(MODELS) if args.mode == "multi" else [args.model]
+    contestants = ["spawn", "script"] if args.type == "agents" else ["spawn"]
+    jobs = [(c, m, k) for c in cases for m in models for k in contestants]
+    service()
+    id_ = args.id or f"{args.type}-{args.mode}-{dt.datetime.now():%Y%m%d-%H%M}"
+    base = pathlib.Path(tempfile.gettempdir()) / "spawn-eval" / id_
+    runs = []
+    with pool.ThreadPoolExecutor(args.jobs) as ex:
+        futures = {ex.submit(one, *job, base): job for job in jobs}
+        for f in pool.as_completed(futures):
+            case, model, who = futures[f]
+            try:
+                r = f.result()
+            except Exception as e:
+                print(f"{case['id']} {model} {who}: {type(e).__name__}: {e}", flush=True)
+                continue
+            with LOCK:
+                runs.append(r)
+                report(id_, args.type, args.mode, runs, len(jobs))
+            print(f"{r['case']} {model} {who}: {r['passed']}/{r['rules']} guard={r['guardrail']} "
+                  f"{r['seconds']}s ${r['cost_usd']}", flush=True)
+
+
+# ---- engine ------------------------------------------------------------------
+
+def post(url, body):
+    req = urllib.request.Request(url, json.dumps(body).encode(), {"content-type": "application/json"})
+    return json.load(urllib.request.urlopen(req, timeout=1800))
+
+
+def engine(args):
+    url = service()
+    spec = (ROOT / "examples/stripe-billing.json").as_posix()
+    rows, bars = [], []
+    for target in (10_000, 100_000, 1_000_000):
+        job = {"spec_path": spec, "target_rows": target}
+        plan = post(url + "/plan", job)
+        seconds, out = [], pathlib.Path(tempfile.gettempdir()) / "spawn-engine-bench"
+        for _ in range(3):
+            receipt = post(url + "/generate", {**job, "confirm": plan["confirm"], "out_dir": out.as_posix(),
+                                               "record": False})
+            seconds.append(receipt["seconds"])
+        made = sum(receipt["rows"].values())
+        median = statistics.median(seconds)
+        rows.append([target, made, median, round(sum(receipt["files"].values()) / 1048576, 1)])
+        bars.append({"label": f"{made:,} linhas".replace(",", "."), "value": median})
+    shutil.rmtree(out, ignore_errors=True)
+    publish({"id": f"engine-{dt.datetime.now():%Y%m%d-%H%M}", "title": "Motor: tempo por volume", "type": "engine",
+             "mode": "single", "date": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "skill_version": skill_version(),
+             "note": "examples/stripe-billing.json, JSONL, mediana de 3 rodadas nesta máquina.",
+             "charts": [{"title": "Tempo de geração", "unit": "s", "bars": bars}],
+             "tables": [{"title": "Rodadas", "columns": ["linhas pedidas", "linhas geradas", "mediana (s)", "MB"], "rows": rows}]})
+    print(json.dumps(rows))
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--type", choices=["rules", "agents", "engine"], default="rules")
+    ap.add_argument("--mode", choices=["single", "multi"], default="single")
+    ap.add_argument("--model", choices=list(MODELS), default="sonnet")
+    ap.add_argument("--cases", help="comma separated case ids")
+    ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--id", help="reuse a result id")
+    a = ap.parse_args()
+    sys.exit(engine(a) if a.type == "engine" else agents(a))

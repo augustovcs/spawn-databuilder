@@ -1,0 +1,164 @@
+[
+  {
+    "id": "swagger2-petstore",
+    "format": "Swagger 2.0",
+    "url": "https://petstore.swagger.io/v2/swagger.json",
+    "file": "input.json",
+    "tables": "categories(id, name), pets(id, category_id, name, photoUrls, status)",
+    "rules": [
+      ["status-enum", "pet status is available, pending or sold", "all(p['status'] in ('available','pending','sold') for p in opt(pets, 'status'))"],
+      ["name-required", "pet name is a non-empty string", "all(isinstance(p['name'], str) and p['name'] for p in pets)"],
+      ["photos-list", "photoUrls is a list of strings", "all(isinstance(p['photoUrls'], list) and all(isinstance(u, str) for u in p['photoUrls']) for p in pets)"],
+      ["int-ids", "ids are integers", "all(type(r['id']) is int for r in pets + categories)"],
+      ["fk-category", "category_id points to a category", "all(p['category_id'] in ix(categories) for p in opt(pets, 'category_id'))"]
+    ]
+  },
+  {
+    "id": "openapi3-petstore",
+    "format": "OpenAPI 3",
+    "url": "https://petstore3.swagger.io/api/v3/openapi.json",
+    "file": "input.json",
+    "tables": "pets(id, name, status), orders(id, petId, quantity, shipDate, status, complete)",
+    "rules": [
+      ["order-status", "order status is placed, approved or delivered", "all(o['status'] in ('placed','approved','delivered') for o in opt(orders, 'status'))"],
+      ["pet-status", "pet status is available, pending or sold", "all(p['status'] in ('available','pending','sold') for p in opt(pets, 'status'))"],
+      ["quantity", "quantity is a positive integer", "all(type(o['quantity']) is int and o['quantity'] >= 1 for o in opt(orders, 'quantity'))"],
+      ["complete-bool", "complete is a boolean", "all(o['complete'] in (True, False, 0, 1) for o in opt(orders, 'complete'))"],
+      ["ship-date", "shipDate is an ISO 8601 date-time", "all(isinstance(o['shipDate'], str) and 'T' in o['shipDate'] and ts(o['shipDate']) for o in opt(orders, 'shipDate'))"],
+      ["fk-pet", "petId points to a pet", "all(o['petId'] in ix(pets) for o in opt(orders, 'petId'))"]
+    ]
+  },
+  {
+    "id": "docs-stripe-refunds",
+    "format": "Documentation page",
+    "url": "https://docs.stripe.com/api/refunds/create.md",
+    "file": "input.md",
+    "tables": "charges(id, amount, currency, created), refunds(id, charge, amount, currency, reason, status, created)",
+    "rules": [
+      ["refund-total", "refunds of a charge never exceed its amount", "all(sum(r['amount'] for r in rs) <= ix(charges)[c]['amount'] for c, rs in grp(refunds, 'charge').items())"],
+      ["positive", "refund amount is a positive integer", "all(type(r['amount']) is int and r['amount'] > 0 for r in refunds)"],
+      ["fk-charge", "charge points to a charge", "all(r['charge'] in ix(charges) for r in refunds)"],
+      ["currency-code", "currency is a 3-letter lowercase code", "all(isinstance(c['currency'], str) and len(c['currency']) == 3 and c['currency'].islower() for c in charges + refunds)"],
+      ["currency-match", "refund currency equals the charge currency", "all(r['currency'] == ix(charges)[r['charge']]['currency'] for r in refunds)"],
+      ["reason-enum", "reason is null, duplicate, fraudulent or requested_by_customer", "all(r['reason'] in (None,'duplicate','fraudulent','requested_by_customer') for r in refunds)"],
+      ["order", "a refund is created after its charge", "all(ts(r['created']) >= ts(ix(charges)[r['charge']]['created']) for r in refunds)"],
+      ["prefixes", "ids use ch_ and re_ prefixes", "all(c['id'].startswith('ch_') for c in charges) and all(r['id'].startswith('re_') for r in refunds)"]
+    ]
+  },
+  {
+    "id": "json-carts",
+    "format": "Loose JSON response",
+    "url": "https://dummyjson.com/carts?limit=2",
+    "file": "input.json",
+    "tables": "carts(id, userId, total, discountedTotal, totalProducts, totalQuantity), items(id, cart_id, price, quantity, total, discountPercentage, discountedTotal)",
+    "rules": [
+      ["fk-cart", "cart_id points to a cart", "all(i['cart_id'] in ix(carts) for i in items)"],
+      ["item-total", "item total = price x quantity", "all(abs(i['total'] - i['price'] * i['quantity']) < 0.02 for i in items)"],
+      ["item-discount", "discountedTotal = total less discountPercentage", "all(abs(i['discountedTotal'] - i['total'] * (1 - i['discountPercentage'] / 100)) < 0.02 for i in items)"],
+      ["discount-range", "discountPercentage between 0 and 100", "all(0 <= i['discountPercentage'] <= 100 for i in items)"],
+      ["cart-total", "cart total = sum of item totals", "all(abs(c['total'] - sum(i['total'] for i in grp(items, 'cart_id').get(c['id'], []))) < 0.05 for c in carts)"],
+      ["cart-discounted", "cart discountedTotal = sum of items", "all(abs(c['discountedTotal'] - sum(i['discountedTotal'] for i in grp(items, 'cart_id').get(c['id'], []))) < 0.05 for c in carts)"],
+      ["total-products", "totalProducts = number of items", "all(c['totalProducts'] == len(grp(items, 'cart_id').get(c['id'], [])) for c in carts)"],
+      ["total-quantity", "totalQuantity = sum of quantities", "all(c['totalQuantity'] == sum(i['quantity'] for i in grp(items, 'cart_id').get(c['id'], [])) for c in carts)"]
+    ]
+  },
+  {
+    "id": "sql-pagila",
+    "format": "SQL DDL",
+    "url": "https://raw.githubusercontent.com/devrimgunduz/pagila/master/pagila-schema.sql",
+    "file": "input.sql",
+    "tables": "customers(customer_id, first_name, last_name, email, activebool, create_date), films(film_id, title, release_year, rental_duration, rental_rate, replacement_cost, rating), rentals(rental_id, rental_date, return_date, customer_id, film_id), payments(payment_id, customer_id, rental_id, amount, payment_date)",
+    "rules": [
+      ["rating-enum", "rating is G, PG, PG-13, R or NC-17", "all(f['rating'] in ('G','PG','PG-13','R','NC-17') for f in opt(films, 'rating'))"],
+      ["year-domain", "release_year between 1901 and 2155", "all(f['release_year'] is None or (type(f['release_year']) is int and 1901 <= f['release_year'] <= 2155) for f in films)"],
+      ["numeric-precision", "rates and amounts fit NUMERIC with 2 decimals", "all(0 <= f['rental_rate'] < 100 and 0 <= f['replacement_cost'] < 1000 and abs(f['rental_rate'] * 100 - round(f['rental_rate'] * 100)) < 1e-6 for f in films) and all(0 <= p['amount'] < 1000 and abs(p['amount'] * 100 - round(p['amount'] * 100)) < 1e-6 for p in payments)"],
+      ["fk", "rentals and payments point to existing rows", "all(r['customer_id'] in ix(customers, 'customer_id') and r['film_id'] in ix(films, 'film_id') for r in rentals) and all(p['rental_id'] in ix(rentals, 'rental_id') for p in payments)"],
+      ["return-after", "return_date is null or after rental_date", "all(r['return_date'] is None or ts(r['return_date']) >= ts(r['rental_date']) for r in rentals)"],
+      ["same-customer", "a payment belongs to the customer of its rental", "all(p['customer_id'] == ix(rentals, 'rental_id')[p['rental_id']]['customer_id'] for p in payments)"],
+      ["paid-after", "payment_date is after rental_date", "all(ts(p['payment_date']) >= ts(ix(rentals, 'rental_id')[p['rental_id']]['rental_date']) for p in payments)"]
+    ]
+  },
+  {
+    "id": "prisma-blog",
+    "format": "Prisma schema",
+    "url": "https://raw.githubusercontent.com/prisma/prisma-examples/latest/orm/express/prisma/schema.prisma",
+    "file": "input.prisma",
+    "tables": "users(id, email, name), posts(id, createdAt, updatedAt, title, content, published, viewCount, authorId)",
+    "rules": [
+      ["email-unique", "email is unique", "len({u['email'] for u in users}) == len(users)"],
+      ["int-ids", "ids are unique integers", "all(len(ix(t)) == len(t) and all(type(r['id']) is int for r in t) for t in (users, posts))"],
+      ["fk-author", "authorId is null or points to a user", "all(p['authorId'] is None or p['authorId'] in ix(users) for p in posts)"],
+      ["published-bool", "published is a boolean", "all(p['published'] in (True, False, 0, 1) for p in posts)"],
+      ["title-required", "title is never null", "all(isinstance(p['title'], str) and p['title'] for p in posts)"],
+      ["views", "viewCount is a non-negative integer", "all(type(p['viewCount']) is int and p['viewCount'] >= 0 for p in posts)"],
+      ["updated-after", "updatedAt is not before createdAt", "all(ts(p['updatedAt']) >= ts(p['createdAt']) for p in posts)"]
+    ]
+  },
+  {
+    "id": "asyncapi-streetlights",
+    "format": "AsyncAPI",
+    "url": "https://raw.githubusercontent.com/asyncapi/spec/master/examples/streetlights-kafka-asyncapi.yml",
+    "file": "input.yml",
+    "tables": "streetlights(id), measurements(id, streetlightId, lumens, sentAt), commands(id, streetlightId, command, sentAt), dims(id, streetlightId, percentage, sentAt)",
+    "rules": [
+      ["lumens", "lumens is a non-negative integer", "all(type(m['lumens']) is int and m['lumens'] >= 0 for m in opt(measurements, 'lumens'))"],
+      ["command-enum", "command is on or off", "all(c['command'] in ('on','off') for c in opt(commands, 'command'))"],
+      ["percentage", "percentage is an integer from 0 to 100", "all(type(d['percentage']) is int and 0 <= d['percentage'] <= 100 for d in opt(dims, 'percentage'))"],
+      ["sent-at", "sentAt is an ISO 8601 date-time", "all(isinstance(r['sentAt'], str) and 'T' in r['sentAt'] and ts(r['sentAt']) for r in opt(measurements + commands + dims, 'sentAt'))"],
+      ["fk-light", "streetlightId points to a streetlight", "all(r['streetlightId'] in ix(streetlights) for r in measurements + commands + dims)"]
+    ]
+  },
+  {
+    "id": "graphql-swapi",
+    "format": "GraphQL SDL",
+    "url": "https://raw.githubusercontent.com/graphql/swapi-graphql/master/schema.graphql",
+    "file": "input.graphql",
+    "tables": "planets(id, name, diameter, surfaceWater), people(id, name, birthYear, gender, homeworld_id), films(id, title, episodeID, releaseDate, producers)",
+    "rules": [
+      ["birth-year", "birthYear uses BBY/ABY or unknown", "all(p['birthYear'] in (None, 'unknown') or p['birthYear'].endswith(('BBY','ABY')) for p in people)"],
+      ["gender", "gender is Male, Female, unknown or n/a", "all(p['gender'] in ('Male','Female','unknown','n/a') for p in opt(people, 'gender'))"],
+      ["surface-water", "surfaceWater is a percentage", "all(x['surfaceWater'] is None or 0 <= x['surfaceWater'] <= 100 for x in planets)"],
+      ["release-date", "releaseDate is an ISO 8601 date", "all(isinstance(f['releaseDate'], str) and f['releaseDate'][:4].isdigit() and ts(f['releaseDate']) is not None for f in opt(films, 'releaseDate'))"],
+      ["producers-list", "producers is a list of strings", "all(isinstance(f['producers'], list) and all(isinstance(x, str) for x in f['producers']) for f in opt(films, 'producers'))"],
+      ["diameter", "diameter is a non-negative integer", "all(x['diameter'] is None or (type(x['diameter']) is int and x['diameter'] >= 0) for x in planets)"],
+      ["fk-homeworld", "homeworld_id is null or points to a planet", "all(p['homeworld_id'] is None or p['homeworld_id'] in ix(planets) for p in people)"]
+    ]
+  },
+  {
+    "id": "freetext-clinic",
+    "format": "Free text (pt-BR)",
+    "path": "inputs/clinic.txt",
+    "file": "input.txt",
+    "tables": "pacientes(id, nome, nascimento), medicos(id, nome, especialidade), consultas(id, paciente_id, medico_id, inicio, fim, status, valor_centavos, pago_em)",
+    "rules": [
+      ["born-before", "patients were born before 2015", "all(ts(p['nascimento']) < ts('2015-01-01') for p in pacientes)"],
+      ["specialty", "especialidade is one of the three", "all(m['especialidade'] in ('clinico','dermatologia','pediatria') for m in medicos)"],
+      ["fk", "appointments point to a patient and a doctor", "all(c['paciente_id'] in ix(pacientes) and c['medico_id'] in ix(medicos) for c in consultas)"],
+      ["duration", "an appointment lasts 30 or 60 minutes", "all(ts(c['fim']) - ts(c['inicio']) in (1800, 3600) for c in consultas)"],
+      ["year", "appointments happen in 2026", "all(ts('2026-01-01') <= ts(c['inicio']) < ts('2027-01-01') for c in consultas)"],
+      ["status", "status is one of the four", "all(c['status'] in ('agendada','realizada','cancelada','faltou') for c in consultas)"],
+      ["price", "price is R$150 to R$400, zero when canceled", "all(c['valor_centavos'] == 0 if c['status'] == 'cancelada' else 15000 <= c['valor_centavos'] <= 40000 for c in consultas)"],
+      ["paid-only-done", "only done appointments have pago_em", "all(c['pago_em'] is None or c['status'] == 'realizada' for c in consultas)"],
+      ["paid-after-end", "payment never precedes the end", "all(c['pago_em'] is None or ts(c['pago_em']) >= ts(c['fim']) for c in consultas)"],
+      ["some-unpaid", "some done appointments are still unpaid", "any(c['status'] == 'realizada' and c['pago_em'] is None for c in consultas)"]
+    ]
+  },
+  {
+    "id": "jsonschema-hotel",
+    "format": "JSON Schema",
+    "path": "inputs/hotel.schema.json",
+    "file": "input.schema.json",
+    "tables": "rooms(id, type, capacity, nightly_rate_cents), bookings(id, room_id, guest_email, checkin, checkout, nights, nightly_rate_cents, total_cents, status, canceled_at)",
+    "rules": [
+      ["room", "room type, capacity and rate are in range", "all(r['type'] in ('single','double','suite') and 1 <= r['capacity'] <= 6 and 8000 <= r['nightly_rate_cents'] <= 120000 for r in rooms)"],
+      ["fk-room", "room_id points to a room", "all(b['room_id'] in ix(rooms) for b in bookings)"],
+      ["nights", "nights is 1 to 14", "all(1 <= b['nights'] <= 14 for b in bookings)"],
+      ["checkout", "checkout is exactly nights days after checkin", "all(ts(b['checkout']) - ts(b['checkin']) == b['nights'] * 86400 for b in bookings)"],
+      ["rate-copy", "rate is copied from the room", "all(b['nightly_rate_cents'] == ix(rooms)[b['room_id']]['nightly_rate_cents'] for b in bookings)"],
+      ["total", "total = nights x rate", "all(b['total_cents'] == b['nights'] * b['nightly_rate_cents'] for b in bookings)"],
+      ["status", "status is one of the four", "all(b['status'] in ('confirmed','checked_in','checked_out','canceled') for b in bookings)"],
+      ["canceled-at", "canceled_at only when canceled, before checkin", "all((b['canceled_at'] is not None) == (b['status'] == 'canceled') and (b['canceled_at'] is None or ts(b['canceled_at']) <= ts(b['checkin'])) for b in bookings)"],
+      ["email", "guest_email looks like an email", "all('@' in b['guest_email'] for b in bookings)"]
+    ]
+  }
+]
