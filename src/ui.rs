@@ -101,7 +101,7 @@ fn data_table(columns: &[String], rows: &[Vec<String>]) -> Markup {
         div.scroll {
             table {
                 thead { tr { @for c in columns { th scope="col" { (c) } } } }
-                tbody { @for r in rows { tr { @for cell in r { td { (cell) } } } } }
+                tbody { @for r in rows { tr { @for cell in r { td title=(cell) { (cell) } } } } }
             }
         }
     }
@@ -153,7 +153,7 @@ pub fn graph(runs: &[Value], query: &HashMap<String, String>) -> Markup {
             }
         }
         @match view {
-            "relations" => (relations(run, &id, query.get("table"))),
+            "relations" => (relations(&with_links(run), &id, query.get("table"))),
             "violations" => (violations(run)),
             "tables" => (tables(run, &id, query.get("table"))),
             "input" => (input(run)),
@@ -162,6 +162,36 @@ pub fn graph(runs: &[Value], query: &HashMap<String, String>) -> Markup {
         }
     };
     layout(&text(&run["title"]), "graph", side, body)
+}
+
+/// The links between tables, read from the spec: direct and hidden refs and lookups. Older runs
+/// stored only part of them in their profile.
+fn with_links(run: &Value) -> Value {
+    let mut run = run.clone();
+    let spec = run["spec"]["tables"].clone();
+    let Some(profile) = run["profile"].as_array_mut() else { return run };
+    for t in profile {
+        let Some(table) = list(&spec).iter().find(|s| s["name"] == t["name"]) else { continue };
+        let mut links: Vec<Value> = vec![];
+        for f in list(&table["fields"]) {
+            let mut kind = f;
+            while kind["type"] == "list" {
+                kind = &kind["of"];
+            }
+            if !(kind["type"] == "ref" || kind["type"] == "lookup") || kind["table"] == table["name"] {
+                continue;
+            }
+            // one line per pair of tables is enough to read the map
+            if links.iter().any(|l| l["table"] == kind["table"]) {
+                continue;
+            }
+            let per = &table["per"];
+            let label = if per["ref"] == f["name"] { format!("{}..{} per parent", per["min"].as_u64().unwrap_or(1), per["max"].as_u64().unwrap_or(1)) } else { "N:1".into() };
+            links.push(serde_json::json!({"field": f["name"], "table": kind["table"], "label": label}));
+        }
+        t["refs"] = links.into();
+    }
+    run
 }
 
 fn rows_of(run: &Value) -> f64 {
@@ -249,8 +279,9 @@ fn overview(run: &Value, id: &str, wanted: Option<&String>) -> Markup {
     let receipt = &run["receipt"];
     let bytes: f64 = receipt["files"].as_object().map_or(0.0, |m| m.values().filter_map(Value::as_f64).sum());
     let rows = receipt["rows"].as_object();
-    let names: Vec<String> = rows.map(|m| m.keys().cloned().collect()).unwrap_or_default();
-    let counts: Vec<f64> = rows.map(|m| m.values().filter_map(Value::as_f64).collect()).unwrap_or_default();
+    let mut sizes: Vec<(String, f64)> = rows.map_or(vec![], |m| m.iter().map(|(k, v)| (k.clone(), v.as_f64().unwrap_or(0.0))).collect());
+    sizes.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let (names, counts): (Vec<String>, Vec<f64>) = sizes.into_iter().unzip();
     let profile = list(&run["profile"]);
     let big = profile.len() > BIG;
     let picked = chosen_table(profile, wanted);
@@ -431,6 +462,9 @@ fn family(run: &Value, profile: &[Value], child: &Value, r: &Value) -> Markup {
     let parent_name = text(&parent["name"]);
     let rows = |t: &str| run["receipt"]["rows"][t].as_f64().unwrap_or(0.0);
     let columns = shown_columns(child, &field, 6);
+    if groups.is_empty() {
+        return html! {};
+    }
     html! {
         section.card {
             h3 { (parent_name) " → " (name) small { (num((10.0 * rows(&name) / rows(&parent_name).max(1.0)).round() / 10.0)) " " (name) " per " (parent_name) " row on average" } }
