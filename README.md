@@ -29,7 +29,7 @@ Claude never writes rows, so volume does not cost tokens. The same description a
 
 One run on the public [AdventureWorks schema for Postgres](https://github.com/lorint/AdventureWorks-for-Postgres): 68 tables, loaded into a database that already had all its constraints switched on.
 
-| | |
+| Measure | Result |
 |---|---|
 | Rows | 7,710,804 in 68 tables, none empty |
 | Size | 2.02 GB as JSONL, about 1 GB inside Postgres |
