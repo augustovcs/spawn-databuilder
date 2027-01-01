@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 const CSS: &str = include_str!("ui.css");
 
-const VIEWS: [(&str, &str); 5] = [("resumo", "Visão geral"), ("relacoes", "Relações"), ("tabelas", "Tabelas"), ("entrada", "Entrada"), ("spec", "Spec")];
+const VIEWS: [(&str, &str); 5] = [("overview", "Overview"), ("relations", "Relations"), ("tables", "Tables"), ("input", "Input"), ("spec", "Spec")];
 
 fn list(v: &Value) -> &[Value] {
     v.as_array().map_or(&[], Vec::as_slice)
@@ -22,19 +22,19 @@ fn text(v: &Value) -> String {
     }
 }
 
-/// 1234567.5 -> "1.234.567,5"
+/// 1234567.5 -> "1,234,567.5"
 fn num(n: f64) -> String {
     let s = if n.fract() == 0.0 { format!("{n:.0}") } else if n.abs() < 1.0 { format!("{n:.3}") } else { format!("{n:.1}") };
     let (int, frac) = s.split_once('.').map_or((s.as_str(), None), |(a, b)| (a, Some(b)));
     let (sign, digits) = int.strip_prefix('-').map_or(("", int), |d| ("-", d));
     let grouped: Vec<&str> = digits.as_bytes().rchunks(3).rev().map(|c| std::str::from_utf8(c).unwrap_or("")).collect();
-    format!("{sign}{}{}", grouped.join("."), frac.map(|f| format!(",{f}")).unwrap_or_default())
+    format!("{sign}{}{}", grouped.join(","), frac.map(|f| format!(".{f}")).unwrap_or_default())
 }
 
 fn layout(title: &str, page: &str, side: Markup, main: Markup) -> Markup {
     html! {
         (DOCTYPE)
-        html lang="pt-BR" {
+        html lang="en" {
             head {
                 meta charset="utf-8";
                 meta name="viewport" content="width=device-width, initial-scale=1";
@@ -42,11 +42,11 @@ fn layout(title: &str, page: &str, side: Markup, main: Markup) -> Markup {
                 style { (PreEscaped(CSS)) }
             }
             body {
-                a.skip href="#main" { "Ir para o conteúdo" }
+                a.skip href="#main" { "Skip to content" }
                 header.top {
                     a.brand href="/graph" { "spawn" span { "databuilder" } }
                     nav {
-                        a href="/graph" aria-current=[(page == "graph").then_some("page")] { "Dados" }
+                        a href="/graph" aria-current=[(page == "graph").then_some("page")] { "Data" }
                         a href="/benchmark" aria-current=[(page == "benchmark").then_some("page")] { "Benchmark" }
                     }
                 }
@@ -84,9 +84,9 @@ fn columns(chart: &Value) -> Markup {
     let max = counts.iter().copied().fold(0.0, f64::max).max(1.0);
     let total = counts.iter().sum::<f64>().max(1.0);
     html! {
-        div.columns role="img" aria-label=(format!("Distribuição de {} a {}", text(&chart["min"]), text(&chart["max"]))) {
+        div.columns role="img" aria-label=(format!("Distribution from {} to {}", text(&chart["min"]), text(&chart["max"]))) {
             @for (label, v) in list(&chart["labels"]).iter().zip(&counts) {
-                span style=(format!("height:{:.1}%", 100.0 * v / max)) title=(format!("a partir de {}: {}%", text(label), num((1000.0 * v / total).round() / 10.0))) {}
+                span style=(format!("height:{:.1}%", 100.0 * v / max)) title=(format!("from {}: {}%", text(label), num((1000.0 * v / total).round() / 10.0))) {}
             }
         }
         div.axis { span { (text(&chart["min"])) } span { (text(&chart["max"])) } }
@@ -112,23 +112,23 @@ fn tile(label: &str, value: String) -> Markup {
 
 pub fn graph(runs: &[Value], query: &HashMap<String, String>) -> Markup {
     let chosen = query.get("run").and_then(|id| runs.iter().find(|r| r["id"] == id.as_str())).or_else(|| runs.first());
-    let view = query.get("view").map_or("resumo", String::as_str);
+    let view = query.get("view").map_or("overview", String::as_str);
     let side = html! {
-        h2 { "Solicitações" }
+        h2 { "Requests" }
         ol.history {
             @for r in runs {
                 li {
                     a href=(format!("/graph?run={}&view={view}", text(&r["id"]))) aria-current=[chosen.is_some_and(|c| c["id"] == r["id"]).then_some("true")] {
                         strong { (text(&r["title"])) }
-                        small { (text(&r["date"])) " · " (text(&r["source"]["kind"])) " · " (num(rows_of(r))) " linhas" }
+                        small { (text(&r["date"])) " · " (text(&r["source"]["kind"])) " · " (num(rows_of(r))) " rows" }
                     }
                 }
             }
         }
     };
     let Some(run) = chosen else {
-        return layout("Dados", "graph", side, html! {
-            div.empty { h1 { "Nenhuma solicitação ainda" } p { "Peça dados pela skill do plugin. Cada geração aparece aqui." } }
+        return layout("Data", "graph", side, html! {
+            div.empty { h1 { "No requests yet" } p { "Ask for data through the plugin skill. Every generation shows up here." } }
         });
     };
     let id = text(&run["id"]);
@@ -139,19 +139,23 @@ pub fn graph(runs: &[Value], query: &HashMap<String, String>) -> Markup {
             span { (text(&run["date"])) }
             span { "seed " (text(&run["receipt"]["seed"])) }
             span { (text(&run["out_dir"])) }
-            (validation(&run["validation"]))
+            (validation(&run["validation"], &id))
         }
-        nav.tabs aria-label="Seções" {
+        nav.tabs aria-label="Sections" {
             @for (key, label) in VIEWS {
                 a href=(format!("/graph?run={id}&view={key}")) aria-current=[(key == view).then_some("page")] { (label) }
             }
+            @if broken(run) > 0 {
+                a href=(format!("/graph?run={id}&view=violations")) aria-current=[(view == "violations").then_some("page")] { "Violations (" (num(broken(run) as f64)) ")" }
+            }
         }
         @match view {
-            "relacoes" => (relations(run)),
-            "tabelas" => (tables(run, &id, query.get("table"))),
-            "entrada" => (input(run)),
+            "relations" => (relations(run)),
+            "violations" => (violations(run)),
+            "tables" => (tables(run, &id, query.get("table"))),
+            "input" => (input(run)),
             "spec" => (spec_view(run)),
-            _ => (overview(run)),
+            _ => (overview(run, &id)),
         }
     };
     layout(&text(&run["title"]), "graph", side, body)
@@ -161,19 +165,74 @@ fn rows_of(run: &Value) -> f64 {
     run["receipt"]["rows"].as_object().map_or(0.0, |m| m.values().filter_map(Value::as_f64).sum())
 }
 
-fn validation(report: &Value) -> Markup {
+fn broken(run: &Value) -> u64 {
+    run["validation"]["violations"].as_u64().unwrap_or(0)
+}
+
+fn validation(report: &Value, id: &str) -> Markup {
     html! {
         @if report.is_null() {
-            span.badge { "não validado" }
+            span.badge title="The validator was not run on this output" { "not validated" }
         } @else if report["ok"] == true {
-            span.badge.good { "✓ 0 violações" }
+            span.badge.good title="Keys, references, spec rules and JSON Schema hold in every row" { "✓ all checks passed" }
         } @else {
-            span.badge.bad { "✕ " (text(&report["violations"])) " violações" }
+            a.badge.bad href=(format!("/graph?run={id}&view=violations")) { "✕ " (num(report["violations"].as_f64().unwrap_or(0.0))) " violations, see why" }
         }
     }
 }
 
-fn overview(run: &Value) -> Markup {
+/// What a validator code means, in words.
+fn explain(code: &str) -> (&'static str, &'static str) {
+    match code {
+        "null_key" => ("Empty primary key", "A row has no id."),
+        "duplicate_key" => ("Repeated primary key", "Two rows share the same id, and no duplicate was injected on purpose."),
+        "serial_gaps" => ("Gaps in serial ids", "Serial ids should run 1, 2, 3 without skipping."),
+        "schema" => ("Row breaks the JSON Schema", "The table carries a JSON Schema from the source, and this value does not satisfy it."),
+        "child_of_wrong_parent" => ("Child under the wrong parent", "Rows of this table should exist only when the parent is in a given state."),
+        "keep_if" => ("Order between values broken", "The table keeps only rows where one value stays on the right side of another."),
+        "should_be_null" => ("Filled when it should be empty", "This field only exists in some states of the row."),
+        "null" => ("Unexpected empty value", "The spec does not allow this field to be empty."),
+        "sum_exceeds_parent" => ("Parts add up to more than the whole", "The rows that split one parent amount sum to more than that amount."),
+        _ => ("Value breaks the field rule", "The value differs from what the spec says this field must be: range, list of values, copy, calculation, time order or reference."),
+    }
+}
+
+fn violations(run: &Value) -> Markup {
+    let report = &run["validation"];
+    let mut by_rule: Vec<(String, u64)> = report["by_rule"].as_object().map_or(vec![], |m| m.iter().map(|(k, v)| (k.clone(), v.as_u64().unwrap_or(0))).collect());
+    by_rule.sort_by_key(|r| std::cmp::Reverse(r.1));
+    html! {
+        @if by_rule.is_empty() {
+            p.note { "No violations recorded for this request." }
+        }
+        @for (key, count) in &by_rule {
+            @let (code, place) = key.split_once(':').unwrap_or(("rule", key));
+            @let (table, field) = place.split_once('.').unwrap_or((place, ""));
+            @let (title, help) = explain(code);
+            @let total = run["receipt"]["rows"][table].as_f64().unwrap_or(0.0);
+            @let rule = list(&run["spec"]["tables"]).iter().find(|t| t["name"] == table)
+                .and_then(|t| list(&t["fields"]).iter().find(|f| f["name"] == field));
+            section.card.broken {
+                h2 { (title) }
+                p.where { code { (table) "." (field) } " · " (num(*count as f64)) " rows" @if total > 0.0 { " of " (num(total)) " (" (num((1000.0 * *count as f64 / total).round() / 10.0)) "%)" } }
+                p.note { (help) }
+                @if let Some(rule) = rule {
+                    h3 { "Rule in the spec" }
+                    pre { (rule.to_string()) }
+                }
+                @let examples: Vec<Vec<String>> = list(&report["examples"]).iter()
+                    .filter(|e| e["rule"] == code && e["table"] == table && e["field"] == field)
+                    .map(|e| vec![text(&e["id"]), text(&e["detail"])]).collect();
+                @if !examples.is_empty() {
+                    h3 { "Examples" }
+                    (data_table(&["row id".into(), "what was found".into()], &examples))
+                }
+            }
+        }
+    }
+}
+
+fn overview(run: &Value, id: &str) -> Markup {
     let receipt = &run["receipt"];
     let bytes: f64 = receipt["files"].as_object().map_or(0.0, |m| m.values().filter_map(Value::as_f64).sum());
     let rows = receipt["rows"].as_object();
@@ -181,28 +240,27 @@ fn overview(run: &Value) -> Markup {
     let counts: Vec<f64> = rows.map(|m| m.values().filter_map(Value::as_f64).collect()).unwrap_or_default();
     html! {
         div.tiles {
-            (tile("Linhas", num(rows_of(run))))
-            (tile("Tabelas", num(names.len() as f64)))
-            (tile("Tamanho", format!("{} MB", num((bytes / 104857.6).round() / 10.0))))
-            (tile("Geração", format!("{} s", text(&receipt["seconds"]))))
+            (tile("Rows", num(rows_of(run))))
+            (tile("Tables", num(names.len() as f64)))
+            (tile("Size", format!("{} MB", num((bytes / 104857.6).round() / 10.0))))
+            (tile("Generated in", format!("{} s", text(&receipt["seconds"]))))
             @if receipt["faults_injected"].as_u64().unwrap_or(0) > 0 {
-                (tile("Falhas injetadas", num(receipt["faults_injected"].as_f64().unwrap_or(0.0))))
+                (tile("Injected faults", num(receipt["faults_injected"].as_f64().unwrap_or(0.0))))
             }
         }
         @if names.len() > 1 {
-            section.card { h2 { "Linhas por tabela" } (bars(&names, &counts, "", false)) }
+            section.card { h2 { "Rows per table" } (bars(&names, &counts, "", false)) }
         }
-        @if run["validation"]["violations"].as_u64().unwrap_or(0) > 0 {
-            section.card {
-                h2 { "Violações encontradas" }
-                (data_table(&["regra".into(), "tabela".into(), "campo".into(), "detalhe".into()],
-                    &list(&run["validation"]["examples"]).iter().map(|e| vec![text(&e["rule"]), text(&e["table"]), text(&e["field"]), text(&e["detail"])]).collect::<Vec<_>>()))
+        @if broken(run) > 0 {
+            section.card.broken {
+                h2 { (num(broken(run) as f64)) " violations in this data" }
+                p.note { a href=(format!("/graph?run={id}&view=violations")) { "See which rules failed, where, and examples" } }
             }
         }
         @for t in list(&run["profile"]) {
             @let charted: Vec<&Value> = list(&t["columns"]).iter().filter(|c| !c["chart"].is_null()).collect();
             @if !charted.is_empty() {
-                h2.section { (text(&t["name"])) small { " amostra de " (num(t["sampled"].as_f64().unwrap_or(0.0))) " linhas" } }
+                h2.section { (text(&t["name"])) small { " sample of " (num(t["sampled"].as_f64().unwrap_or(0.0))) " rows" } }
                 div.grid {
                     @for c in charted {
                         section.card {
@@ -213,7 +271,7 @@ fn overview(run: &Value) -> Markup {
                             } @else {
                                 (columns(&c["chart"]))
                             }
-                            @if c["nulls"].as_f64().unwrap_or(0.0) > 0.0 { p.note { (text(&c["nulls"])) "% nulos" } }
+                            @if c["nulls"].as_f64().unwrap_or(0.0) > 0.0 { p.note { (text(&c["nulls"])) "% empty" } }
                         }
                     }
                 }
@@ -287,7 +345,7 @@ fn schema_graph(profile: &[Value]) -> Markup {
     }
     html! {
         div.scroll {
-            svg.schema width=(width) height=(height) viewBox=(format!("0 0 {width} {height}")) role="img" aria-label="Grafo das tabelas e referências" {
+            svg.schema width=(width) height=(height) viewBox=(format!("0 0 {width} {height}")) role="img" aria-label="Graph of tables and references" {
                 @for (d, title, x2, y2) in &edges {
                     path.edge d=(d) { title { (title) } }
                     circle.dot cx=(x2) cy=(y2) r="4" {}
@@ -304,7 +362,7 @@ fn schema_graph(profile: &[Value]) -> Markup {
                             text.kind x=(x + BOX_W - 12) y=(y + 46 + k * LINE) text-anchor="end" { (text(&c["type"])) }
                         }
                         @if cols.len() > SHOWN {
-                            text.kind x=(x + 12) y=(y + 46 + SHOWN * LINE) { "+ " (cols.len() - SHOWN) " campos" }
+                            text.kind x=(x + 12) y=(y + 46 + SHOWN * LINE) { "+ " (cols.len() - SHOWN) " fields" }
                         }
                     }
                 }
@@ -330,7 +388,7 @@ fn family_graph(child: &str, r: &Value) -> Markup {
     };
     html! {
         div.scroll {
-            svg.family width="520" height=(y.max(30)) viewBox=(format!("0 0 520 {}", y.max(30))) role="img" aria-label=(format!("Exemplos de {} e seus {child}", text(&r["table"]))) {
+            svg.family width="520" height=(y.max(30)) viewBox=(format!("0 0 520 {}", y.max(30))) role="img" aria-label=(format!("Examples of {} and their {child}", text(&r["table"]))) {
                 @for (top, n, g) in &groups {
                     @let mid = top + n * 15;
                     @for (k, c) in list(&g["children"]).iter().enumerate() {
@@ -339,7 +397,7 @@ fn family_graph(child: &str, r: &Value) -> Markup {
                         text.field x="342" y=(top + 19 + k * 30) { (short(c)) }
                     }
                     @if g["total"].as_u64().unwrap_or(0) > 6 {
-                        text.kind x="342" y=(top + 19 + 6 * 30) { "+ " (g["total"].as_u64().unwrap_or(0) - 6) " na amostra" }
+                        text.kind x="342" y=(top + 19 + 6 * 30) { "+ " (g["total"].as_u64().unwrap_or(0) - 6) " in the sample" }
                     }
                     rect.node x="6" y=(mid - 14) width="180" height="28" rx="8" {}
                     text.head x="18" y=(mid + 5) { (short(&g["parent"])) }
@@ -353,9 +411,9 @@ fn relations(run: &Value) -> Markup {
     let profile = list(&run["profile"]);
     let linked = profile.iter().any(|t| !list(&t["refs"]).is_empty());
     html! {
-        section.card { h2 { "Esquema" } (schema_graph(profile)) }
+        section.card { h2 { "Schema" } (schema_graph(profile)) }
         @if linked {
-            h2.section { "Exemplos reais" small { " pais e filhos tirados dos dados gerados" } }
+            h2.section { "Real examples" small { " parents and children taken from the generated data" } }
             div.grid.wide {
                 @for t in profile {
                     @for r in list(&t["refs"]) {
@@ -366,7 +424,7 @@ fn relations(run: &Value) -> Markup {
                 }
             }
         } @else {
-            p.note { "Nenhuma referência entre tabelas nesta solicitação." }
+            p.note { "No references between tables in this request." }
         }
     }
 }
@@ -374,7 +432,7 @@ fn relations(run: &Value) -> Markup {
 fn tables(run: &Value, id: &str, wanted: Option<&String>) -> Markup {
     let profile = list(&run["profile"]);
     let Some(t) = profile.iter().find(|t| wanted.is_some_and(|w| t["name"] == w.as_str())).or_else(|| profile.first()) else {
-        return html! { p.note { "Sem dados." } };
+        return html! { p.note { "No data." } };
     };
     let names: Vec<String> = list(&t["columns"]).iter().map(|c| text(&c["name"])).collect();
     let rows: Vec<Vec<String>> = list(&t["preview"])
@@ -386,13 +444,13 @@ fn tables(run: &Value, id: &str, wanted: Option<&String>) -> Markup {
         .map(|c| vec![text(&c["name"]), text(&c["type"]), format!("{}%", text(&c["nulls"])), text(&c["distinct"])])
         .collect();
     html! {
-        nav.pills aria-label="Tabelas" {
+        nav.pills aria-label="Tables" {
             @for other in profile {
-                a href=(format!("/graph?run={id}&view=tabelas&table={}", text(&other["name"]))) aria-current=[(other["name"] == t["name"]).then_some("page")] { (text(&other["name"])) }
+                a href=(format!("/graph?run={id}&view=tables&table={}", text(&other["name"]))) aria-current=[(other["name"] == t["name"]).then_some("page")] { (text(&other["name"])) }
             }
         }
-        section.card { h2 { "Primeiras " (rows.len()) " linhas" } (data_table(&names, &rows)) }
-        section.card { h2 { "Colunas" } (data_table(&["campo".into(), "tipo".into(), "nulos".into(), "distintos na amostra".into()], &summary)) }
+        section.card { h2 { "First " (rows.len()) " rows" } (data_table(&names, &rows)) }
+        section.card { h2 { "Columns" } (data_table(&["field".into(), "type".into(), "empty".into(), "distinct in sample".into()], &summary)) }
     }
 }
 
@@ -401,13 +459,13 @@ fn input(run: &Value) -> Markup {
     let asked: Vec<Vec<String>> = request.as_object().map_or(vec![], |m| m.iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| vec![k.clone(), text(v)]).collect());
     html! {
         section.card {
-            h2 { "O que foi pedido" }
-            (data_table(&["parâmetro".into(), "valor".into()], &asked))
+            h2 { "What was asked" }
+            (data_table(&["parameter".into(), "value".into()], &asked))
         }
         section.card {
-            h2 { "Schema de origem " span.chip { (text(&run["source"]["kind"])) } }
+            h2 { "Source schema " span.chip { (text(&run["source"]["kind"])) } }
             @if run["source"]["text"].is_null() {
-                p.note { "A solicitação não enviou o material de origem." }
+                p.note { "This request did not send its source material." }
             } @else {
                 pre { (text(&run["source"]["text"])) }
             }
@@ -421,11 +479,11 @@ fn spec_view(run: &Value) -> Markup {
     html! {
         @for (i, t) in list(&spec["tables"]).iter().enumerate() {
             details.card open[i == 0] {
-                summary { (text(&t["name"])) small { " " (list(&t["fields"]).len()) " campos" } }
+                summary { (text(&t["name"])) small { " " (list(&t["fields"]).len()) " fields" } }
                 pre { (pretty(t)) }
             }
         }
-        details.card { summary { "Spec completa" } pre { (pretty(spec)) } }
+        details.card { summary { "Full spec" } pre { (pretty(spec)) } }
     }
 }
 
@@ -448,7 +506,7 @@ pub fn benchmark(all: &[Value], query: &HashMap<String, String>) -> Markup {
     };
     let Some(b) = chosen else {
         return layout("Benchmark", "benchmark", side, html! {
-            div.empty { h1 { "Nenhum benchmark publicado" } p { "Rode a skill benchmark-data." } }
+            div.empty { h1 { "No benchmark published" } p { "Run the benchmark-data skill." } }
         });
     };
     let body = html! {

@@ -50,6 +50,11 @@ main { padding: 32px clamp(16px, 4vw, 48px) 80px; max-width: 1280px; width: 100%
 .card { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin: 0 0 12px; min-width: 0; }
 .grid > .card { margin: 0; }
 .note { color: var(--muted); font-size: 13px; }
+.card.broken { border-color: var(--bad); }
+.where { margin: 0 0 6px; }
+.broken h3 { margin-top: 16px; }
+a.badge { text-decoration: none; }
+code { font: 13px ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--soft); padding: 1px 6px; border-radius: 4px; }
 
 .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .bars li { display: grid; grid-template-columns: minmax(70px, 38%) 1fr auto; gap: 10px; align-items: center; font-size: 13px; }

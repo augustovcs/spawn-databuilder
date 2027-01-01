@@ -118,7 +118,7 @@ pub fn profile(e: &Engine) -> Value {
                     let per = table.per.as_ref().filter(|p| p.ref_field == f.name);
                     Some(json!({
                         "field": f.name, "table": parent,
-                        "label": per.map_or_else(|| "N:1".to_string(), |p| format!("{}..{} por pai, {:.0}% dos pais", p.min, p.max, p.p * 100.0)),
+                        "label": per.map_or_else(|| "N:1".to_string(), |p| format!("{}..{} per parent, {:.0}% of parents", p.min, p.max, p.p * 100.0)),
                         "examples": families(&first, &f.name, &pk),
                     }))
                 })

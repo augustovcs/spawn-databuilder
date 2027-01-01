@@ -69,7 +69,7 @@ struct Source {
 const SOURCE_LIMIT: usize = 200_000;
 
 fn source(job: &Job) -> Result<Value, Vec<String>> {
-    let Some(s) = &job.source else { return Ok(json!({"kind": "não informado", "text": null})) };
+    let Some(s) = &job.source else { return Ok(json!({"kind": "unspecified", "text": null})) };
     let mut text = match (&s.text, &s.path) {
         (Some(t), _) => Some(t.clone()),
         (None, Some(p)) => Some(std::fs::read_to_string(p).map_err(|e| vec![format!("source.path: {e}")])?),
@@ -78,7 +78,7 @@ fn source(job: &Job) -> Result<Value, Vec<String>> {
     if let Some(t) = text.as_mut().filter(|t| t.len() > SOURCE_LIMIT) {
         let end = (0..=SOURCE_LIMIT).rev().find(|i| t.is_char_boundary(*i)).unwrap_or(0);
         t.truncate(end);
-        t.push_str("\n[cortado]");
+        t.push_str("\n[truncated]");
     }
     Ok(json!({"kind": s.kind, "text": text}))
 }
