@@ -7,7 +7,7 @@ W="$1"; PY="$2"; shift 2
 run() {
   arm="$1"; shift
   mkdir -p "$W/$arm"; cd "$W/$arm" || exit 1
-  { cat "$HERE/$arm.txt"; echo; cat "$HERE/task.txt"; } >prompt.txt
+  { sed "s#FAKER_PYTHON#$PY#g" "$HERE/$arm.txt"; echo; cat "$HERE/task.txt"; } >prompt.txt
   claude -p --model claude-sonnet-5-6 --setting-sources project --output-format json --max-budget-usd 3 \
     "$@" <prompt.txt >result.json 2>stderr.txt
   echo "$arm exit=$?"
