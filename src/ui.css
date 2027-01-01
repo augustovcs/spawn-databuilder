@@ -80,7 +80,10 @@ svg .kind { font-size: 11px; fill: var(--muted); }
 svg .node { fill: var(--bg); stroke: #cfcfca; }
 svg .rule { stroke: var(--line); }
 svg .edge { fill: none; stroke: var(--accent); stroke-width: 1.5; }
-svg .edge:hover { stroke-width: 3; }
+svg .edge:hover { stroke-width: 3; opacity: 1; }
+svg .edge.faint { opacity: 0.28; }
+.tall { max-height: 420px; overflow-y: auto; }
+.pills { max-height: 150px; overflow-y: auto; }
 svg .dot { fill: var(--accent); }
 
 pre { margin: 0; background: var(--soft); border-radius: 8px; padding: 14px; overflow: auto; max-height: 60vh; font: 12px/1.6 ui-monospace, "Cascadia Code", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }

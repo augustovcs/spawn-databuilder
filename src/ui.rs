@@ -8,6 +8,9 @@ use std::collections::HashMap;
 
 const CSS: &str = include_str!("ui.css");
 
+/// Above this many tables the pages show one table at a time.
+const BIG: usize = 12;
+
 const VIEWS: [(&str, &str); 5] = [("overview", "Overview"), ("relations", "Relations"), ("tables", "Tables"), ("input", "Input"), ("spec", "Spec")];
 
 fn list(v: &Value) -> &[Value] {
@@ -150,12 +153,12 @@ pub fn graph(runs: &[Value], query: &HashMap<String, String>) -> Markup {
             }
         }
         @match view {
-            "relations" => (relations(run)),
+            "relations" => (relations(run, &id, query.get("table"))),
             "violations" => (violations(run)),
             "tables" => (tables(run, &id, query.get("table"))),
             "input" => (input(run)),
             "spec" => (spec_view(run)),
-            _ => (overview(run, &id)),
+            _ => (overview(run, &id, query.get("table"))),
         }
     };
     layout(&text(&run["title"]), "graph", side, body)
@@ -237,12 +240,16 @@ fn violations(run: &Value) -> Markup {
     }
 }
 
-fn overview(run: &Value, id: &str) -> Markup {
+fn overview(run: &Value, id: &str, wanted: Option<&String>) -> Markup {
     let receipt = &run["receipt"];
     let bytes: f64 = receipt["files"].as_object().map_or(0.0, |m| m.values().filter_map(Value::as_f64).sum());
     let rows = receipt["rows"].as_object();
     let names: Vec<String> = rows.map(|m| m.keys().cloned().collect()).unwrap_or_default();
     let counts: Vec<f64> = rows.map(|m| m.values().filter_map(Value::as_f64).collect()).unwrap_or_default();
+    let profile = list(&run["profile"]);
+    let big = profile.len() > BIG;
+    let picked = chosen_table(profile, wanted);
+    let shown: Vec<&Value> = if big { picked.into_iter().collect() } else { profile.iter().collect() };
     html! {
         div.tiles {
             (tile("Rows", num(rows_of(run))))
@@ -254,7 +261,7 @@ fn overview(run: &Value, id: &str) -> Markup {
             }
         }
         @if names.len() > 1 {
-            section.card { h2 { "Rows per table" } (bars(&names, &counts, "", false)) }
+            section.card { h2 { "Rows per table" } div.tall { (bars(&names, &counts, "", false)) } }
         }
         @if broken(run) > 0 {
             section.card.broken {
@@ -262,7 +269,13 @@ fn overview(run: &Value, id: &str) -> Markup {
                 p.note { a href=(format!("/graph?run={id}&view=violations")) { "See which rules failed, where, and examples" } }
             }
         }
-        @for t in list(&run["profile"]) {
+        @if big {
+            @if let Some(t) = picked {
+                h2.section { "Column distributions" small { " pick a table" } }
+                (pills(profile, t, format!("/graph?run={id}&view=overview")))
+            }
+        }
+        @for t in shown {
             @let charted: Vec<&Value> = list(&t["columns"]).iter().filter(|c| !c["chart"].is_null()).collect();
             @if !charted.is_empty() {
                 h2.section { (text(&t["name"])) small { " sample of " (num(t["sampled"].as_f64().unwrap_or(0.0))) " rows" } }
@@ -292,7 +305,7 @@ const GAP_X: usize = 120;
 const LINE: usize = 18;
 const SHOWN: usize = 12;
 
-fn schema_graph(profile: &[Value]) -> Markup {
+fn schema_graph(profile: &[Value], compact: bool) -> Markup {
     let index: HashMap<String, usize> = profile.iter().enumerate().map(|(i, t)| (text(&t["name"]), i)).collect();
     // depth = longest chain of references; bounded passes so a cycle cannot loop forever
     let mut level = vec![0usize; profile.len()];
@@ -310,7 +323,7 @@ fn schema_graph(profile: &[Value]) -> Markup {
         .iter()
         .enumerate()
         .flat_map(|(i, t)| list(&t["refs"]).iter().filter_map(move |r| Some((i, text(&r["table"])))))
-        .filter(|(i, p)| index.get(p).is_some_and(|&p| level[*i] > level[p] + 1))
+        .filter(|(i, p)| !compact && index.get(p).is_some_and(|&p| level[*i] > level[p] + 1))
         .count();
     let top = 10 + lanes * 10;
     let mut next_y = vec![top; profile.len() + 1];
@@ -319,9 +332,9 @@ fn schema_graph(profile: &[Value]) -> Markup {
         .enumerate()
         .map(|(i, t)| {
             let n = list(&t["columns"]).len();
-            let height = 38 + LINE * n.min(SHOWN) + if n > SHOWN { LINE } else { 0 };
+            let height = if compact { 30 } else { 38 + LINE * n.min(SHOWN) + if n > SHOWN { LINE } else { 0 } };
             let (x, y) = (10 + level[i] * (BOX_W + GAP_X), next_y[level[i]]);
-            next_y[level[i]] += height + 24;
+            next_y[level[i]] += height + if compact { 10 } else { 24 };
             (x, y, height)
         })
         .collect();
@@ -334,10 +347,10 @@ fn schema_graph(profile: &[Value]) -> Markup {
             let Some(&p) = index.get(&text(&r["table"])) else { continue };
             let (x1, y1) = (boxes[p].0 + BOX_W, boxes[p].1 + 16);
             // the line ends on the row of the referencing field
-            let row = list(&t["columns"]).iter().position(|c| c["name"] == r["field"]).filter(|k| *k < SHOWN);
+            let row = list(&t["columns"]).iter().position(|c| c["name"] == r["field"]).filter(|k| !compact && *k < SHOWN);
             let (x2, y2) = (boxes[i].0, boxes[i].1 + row.map_or(16, |k| 42 + k * LINE));
             let bend = GAP_X / 2;
-            let d = if level[i] > level[p] + 1 {
+            let d = if !compact && level[i] > level[p] + 1 {
                 lane += 1;
                 let y = lane * 10;
                 let (a, b) = (x1 + bend / 2, x2 - bend / 2);
@@ -352,7 +365,7 @@ fn schema_graph(profile: &[Value]) -> Markup {
         div.scroll {
             svg.schema width=(width) height=(height) viewBox=(format!("0 0 {width} {height}")) role="img" aria-label="Graph of tables and references" {
                 @for (d, title, x2, y2) in &edges {
-                    path.edge d=(d) { title { (title) } }
+                    path.edge.faint[compact] d=(d) { title { (title) } }
                     circle.dot cx=(x2) cy=(y2) r="4" {}
                 }
                 @for (i, t) in profile.iter().enumerate() {
@@ -360,7 +373,8 @@ fn schema_graph(profile: &[Value]) -> Markup {
                     @let cols = list(&t["columns"]);
                     g {
                         rect.node x=(x) y=(y) width=(BOX_W) height=(h) rx="8" {}
-                        text.head x=(x + 12) y=(y + 21) { (text(&t["name"])) }
+                        text.head x=(x + 12) y=(y + 20) { (text(&t["name"])) }
+                        @if !compact {
                         line.rule x1=(x) y1=(y + 30) x2=(x + BOX_W) y2=(y + 30) {}
                         @for (k, c) in cols.iter().take(SHOWN).enumerate() {
                             text.field x=(x + 12) y=(y + 46 + k * LINE) { (text(&c["name"])) }
@@ -368,6 +382,7 @@ fn schema_graph(profile: &[Value]) -> Markup {
                         }
                         @if cols.len() > SHOWN {
                             text.kind x=(x + 12) y=(y + 46 + SHOWN * LINE) { "+ " (cols.len() - SHOWN) " fields" }
+                        }
                         }
                     }
                 }
@@ -437,11 +452,34 @@ fn family(run: &Value, profile: &[Value], child: &Value, r: &Value) -> Markup {
     }
 }
 
-fn relations(run: &Value) -> Markup {
+fn relations(run: &Value, id: &str, wanted: Option<&String>) -> Markup {
     let profile = list(&run["profile"]);
     let linked = profile.iter().any(|t| !list(&t["refs"]).is_empty());
+    if profile.len() > BIG {
+        let Some(picked) = chosen_table(profile, wanted) else { return html! {} };
+        // the picked table, what it points at and what points at it
+        let parents: Vec<&str> = list(&picked["refs"]).iter().filter_map(|r| r["table"].as_str()).collect();
+        let near: Vec<Value> = profile
+            .iter()
+            .filter(|t| t["name"] == picked["name"] || parents.iter().any(|p| t["name"] == *p) || list(&t["refs"]).iter().any(|r| r["table"] == picked["name"]))
+            .cloned()
+            .collect();
+        let links: Vec<(&Value, &Value)> = profile
+            .iter()
+            .flat_map(|t| list(&t["refs"]).iter().map(move |r| (t, r)))
+            .filter(|(t, r)| t["name"] == picked["name"] || r["table"] == picked["name"])
+            .take(6)
+            .collect();
+        return html! {
+            section.card { h2 { "All " (profile.len()) " tables" small { " lines are references, hover to read them" } } (schema_graph(profile, true)) }
+            h2.section { "One table and its neighbours" }
+            (pills(profile, picked, format!("/graph?run={id}&view=relations")))
+            section.card { h2 { (text(&picked["name"])) } (schema_graph(&near, false)) }
+            @for (t, r) in links { (family(run, profile, t, r)) }
+        };
+    }
     html! {
-        section.card { h2 { "Schema" } (schema_graph(profile)) }
+        section.card { h2 { "Schema" } (schema_graph(profile, false)) }
         @if linked {
             h2.section { "How the rows connect" small { " real records from the generated data" } }
             @for t in profile {
@@ -490,9 +528,23 @@ fn downloads(run: &Value, id: &str) -> Markup {
     }
 }
 
+fn chosen_table<'a>(profile: &'a [Value], wanted: Option<&String>) -> Option<&'a Value> {
+    profile.iter().find(|t| wanted.is_some_and(|w| t["name"] == w.as_str())).or_else(|| profile.first())
+}
+
+fn pills(profile: &[Value], current: &Value, link: String) -> Markup {
+    html! {
+        nav.pills aria-label="Tables" {
+            @for t in profile {
+                a href=(format!("{link}&table={}", text(&t["name"]))) aria-current=[(t["name"] == current["name"]).then_some("page")] { (text(&t["name"])) }
+            }
+        }
+    }
+}
+
 fn tables(run: &Value, id: &str, wanted: Option<&String>) -> Markup {
     let profile = list(&run["profile"]);
-    let Some(t) = profile.iter().find(|t| wanted.is_some_and(|w| t["name"] == w.as_str())).or_else(|| profile.first()) else {
+    let Some(t) = chosen_table(profile, wanted) else {
         return html! { p.note { "No data." } };
     };
     let names: Vec<String> = list(&t["columns"]).iter().map(|c| text(&c["name"])).collect();
@@ -505,11 +557,7 @@ fn tables(run: &Value, id: &str, wanted: Option<&String>) -> Markup {
         .map(|c| vec![text(&c["name"]), text(&c["type"]), format!("{}%", text(&c["nulls"])), text(&c["distinct"])])
         .collect();
     html! {
-        nav.pills aria-label="Tables" {
-            @for other in profile {
-                a href=(format!("/graph?run={id}&view=tables&table={}", text(&other["name"]))) aria-current=[(other["name"] == t["name"]).then_some("page")] { (text(&other["name"])) }
-            }
-        }
+        (pills(profile, t, format!("/graph?run={id}&view=tables")))
         section.card { h2 { "First " (rows.len()) " rows" } (data_table(&names, &rows)) }
         section.card { h2 { "Columns" } (data_table(&["field".into(), "type".into(), "empty".into(), "distinct in sample".into()], &summary)) }
     }
