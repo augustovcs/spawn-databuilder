@@ -52,6 +52,8 @@ curl -s -H 'content-type: application/json' $SPAWN/generate -d '{
 - `out_dir` must be new, empty or from an earlier run.
 - Check free disk space before large runs: all three formats of 1 GB take about 2.5 GB.
 
+The service then opens a window on the user's desktop asking to generate, and waits for the answer. Say so before the call, and run it with `curl --max-time 600` and a Bash timeout of 600000. A 403 means the user said no: stop. If the call times out, do not send it again; the window is still open, so check `receipt.json` in `out_dir` after the user answers.
+
 ## 5. Check, fix, show
 
 Run `validate-data`. Then open the page the response returned:

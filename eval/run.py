@@ -24,19 +24,46 @@ def skill_version():
     return h.hexdigest()[:8]
 
 
-def bash():
-    # on Windows a plain "bash" can resolve to WSL, which cannot run these scripts
-    if os.name == "nt" and shutil.which("git"):
-        # git.exe sits in Git\\cmd or Git\\mingw64\\bin depending on the shell
-        for folder in pathlib.Path(shutil.which("git")).resolve().parents:
-            if (folder / "bin/bash.exe").is_file() and (folder / "cmd/git.exe").is_file():
-                return str(folder / "bin/bash.exe")
-    return "bash"
+# benchmarks use their own build without the approval window, their own port and history
+BENCH_HOME = pathlib.Path.home() / ".spawn-bench"
+BENCH_EXE = BENCH_HOME / "target/release" / ("spawn-databuilder.exe" if os.name == "nt" else "spawn-databuilder")
 
 
-def service():
-    out = subprocess.run([bash(), (ROOT / "scripts/ensure-service.sh").as_posix()], capture_output=True, text=True, check=True)
-    return out.stdout.strip().splitlines()[-1]
+def approve(message):
+    """A person starts every benchmark, because nothing asks again while it runs."""
+    if os.name == "nt":
+        import ctypes
+        # yes/no, question icon, "No" by default, in front
+        return ctypes.windll.user32.MessageBoxW(None, message, "Spawn benchmark", 0x4 | 0x20 | 0x100 | 0x10000 | 0x40000) == 6
+    return sys.stdin.isatty() and input(message + " [y/N] ").strip().lower() == "y"
+
+
+def start_service():
+    cargo = shutil.which("cargo") or str(pathlib.Path.home() / ".cargo/bin/cargo")
+    subprocess.run([cargo, "build", "--release", "--locked", "--features", "unattended", "--manifest-path", str(ROOT / "Cargo.toml")],
+                   env={**os.environ, "CARGO_TARGET_DIR": str(BENCH_HOME / "target")}, check=True)
+    os.utime(BENCH_EXE)  # newer than the sources, so ensure-service.sh reuses it
+    port = BENCH_HOME / "port"
+    port.unlink(missing_ok=True)
+    with open(BENCH_HOME / "service.log", "w") as log:
+        process = subprocess.Popen([str(BENCH_EXE)], env={**os.environ, "SPAWN_HOME": str(BENCH_HOME)}, stdout=log, stderr=log)
+    for _ in range(100):
+        if port.is_file() and port.read_text().strip():
+            return process, f"http://127.0.0.1:{port.read_text().strip()}"
+        time.sleep(0.1)
+    process.kill()
+    sys.exit(f"the benchmark service did not start; see {BENCH_HOME / 'service.log'}")
+
+
+def stop_service(process):
+    """Nothing without the approval window stays behind: not the process, not the binary."""
+    process.kill()
+    process.wait()
+    BENCH_EXE.unlink(missing_ok=True)
+    (BENCH_HOME / "port").unlink(missing_ok=True)
+    if (BENCH_HOME / "runs").is_dir():  # show the requests in the normal panel
+        shutil.copytree(BENCH_HOME / "runs", HOME / "runs", dirs_exist_ok=True)
+        shutil.rmtree(BENCH_HOME / "runs")
 
 
 def publish(result):
@@ -101,7 +128,7 @@ def claude(work, model, tools, prompt, extra=(), resume=None, plugin=False):
     if resume:
         cmd += ["--resume", resume]
     # no one can answer the permission prompt here, so the hook steps aside and the run measures the model
-    env = {**os.environ, "SPAWN_NO_OPEN": "1", "SPAWN_UNATTENDED": "1"}
+    env = {**os.environ, "SPAWN_NO_OPEN": "1", "SPAWN_UNATTENDED": "1", "SPAWN_HOME": BENCH_HOME.as_posix()}
     p = subprocess.run(cmd + list(extra), input=prompt, cwd=work, env=env, capture_output=True,
                        text=True, encoding="utf-8", timeout=1500)
     try:
@@ -199,14 +226,16 @@ def report(id_, kind, mode, runs, total):
     (ROOT / f"eval/results/{id_}.json").write_text(json.dumps({**result, "runs": keep}, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def agents(args):
+def jobs_of(args):
     cases = json.loads((ROOT / "eval/cases.json").read_text(encoding="utf-8"))
     if args.cases:
         cases = [c for c in cases if c["id"] in args.cases.split(",")]
     models = list(MODELS) if args.mode == "multi" else [args.model]
     contestants = ["spawn", "script"] if args.type == "agents" else ["spawn"]
-    jobs = [(c, m, k) for c in cases for m in models for k in contestants]
-    service()
+    return [(c, m, k) for c in cases for m in models for k in contestants]
+
+
+def agents(args, jobs):
     id_ = args.id or f"{args.type}-{args.mode}-{dt.datetime.now():%Y%m%d-%H%M}"
     base = pathlib.Path(tempfile.gettempdir()) / "spawn-eval" / id_
     runs = []
@@ -233,8 +262,7 @@ def post(url, body):
     return json.load(urllib.request.urlopen(req, timeout=1800))
 
 
-def engine(args):
-    url = service()
+def engine(url):
     spec = (ROOT / "examples/stripe-billing.json").as_posix()
     rows, bars = [], []
     for target in (10_000, 100_000, 1_000_000):
@@ -258,6 +286,18 @@ def engine(args):
     print(json.dumps(rows))
 
 
+def main(args):
+    jobs = [] if args.type == "engine" else jobs_of(args)
+    what = f"{len(jobs)} headless Claude runs, spending real tokens" if jobs else "3 volumes up to 1,000,000 rows, 3 times each"
+    if not approve(f"Run the {args.type} benchmark?\n\n{what}.\nData is generated without asking again until it ends."):
+        sys.exit("not approved")
+    process, url = start_service()
+    try:
+        engine(url) if args.type == "engine" else agents(args, jobs)
+    finally:
+        stop_service(process)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--type", choices=["rules", "agents", "engine"], default="rules")
@@ -266,5 +306,4 @@ if __name__ == "__main__":
     ap.add_argument("--cases", help="comma separated case ids")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--id", help="reuse a result id")
-    a = ap.parse_args()
-    sys.exit(engine(a) if a.type == "engine" else agents(a))
+    main(ap.parse_args())

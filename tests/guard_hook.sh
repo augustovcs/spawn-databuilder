@@ -17,6 +17,9 @@ check deny "" "$GEN"
 check ask default 'curl -s $SPAWN/generate -d {}'
 check pass default 'curl -s http://127.0.0.1:47613/plan -d @job.json'
 check pass default 'cat spawn/generate.json'
+check ask default 'cargo build --release --features unattended'
+check deny auto 'cargo run --features unattended'
+check pass default 'grep -rn unattended docs'
 check pass default 'ls skills/generate-data/SKILL.md'
 got="$(printf '{"permission_mode":"default","tool_input":{"command":"%s"}}' "$GEN" | SPAWN_UNATTENDED=1 bash "$HOOK")"
 [ -z "$got" ] || { echo "FAIL unattended should pass: $got"; fail=1; }

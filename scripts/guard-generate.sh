@@ -9,8 +9,11 @@ input="$(cat)"
 # set by whoever starts Claude Code (eval runs, CI); a command inside the session cannot change it
 [ -n "${SPAWN_UNATTENDED:-}" ] && exit 0
 
-printf '%s' "$input" | grep -qE '/generate([^A-Za-z0-9_.-]|$)' || exit 0
-printf '%s' "$input" | grep -qiE 'curl|wget|http|Invoke-|urllib|requests' || exit 0
+has() { printf '%s' "$input" | grep -qiE "$1"; }
+calls_generate() { has '/generate([^A-Za-z0-9_.-]|$)' && has 'curl|wget|http|Invoke-|urllib|requests'; }
+# the build without the service's approval window
+builds_unattended() { has 'unattended' && has 'cargo|--features'; }
+calls_generate || builds_unattended || exit 0
 
 mode="$(printf '%s' "$input" | grep -oE '"permission_mode" *: *"[^"]*"' | head -1 | sed -E 's/.*: *"//; s/"$//')"
 case "$mode" in

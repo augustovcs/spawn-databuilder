@@ -12,6 +12,8 @@ Read `type`, `mode`, `model` and `cases` from the arguments. Defaults: `type=rul
 
 `rules` and `agents` start one headless Claude per case, model and contestant and spend real tokens. Before running them, tell the user how many runs that is (10 cases; multi triples it, agents doubles it) and wait for a yes.
 
+The runner opens one window asking the user to approve the whole benchmark, then builds a separate service without the per-generation window and removes it at the end. Tell the user a window is coming.
+
 ```bash
 python "${CLAUDE_SKILL_DIR}/../../eval/run.py" --type rules --mode multi
 ```

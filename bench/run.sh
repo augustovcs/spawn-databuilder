@@ -10,7 +10,7 @@ docker volume create db-out >/dev/null
 
 echo "## build spawn-databuilder" >&2
 docker run --rm -v "$ROOT:/src:ro" -v db-bin:/bin-vol rust:slim sh -c \
-  'cp -r /src/Cargo.toml /src/Cargo.lock /src/src /src/docs /tmp/ && cd /tmp && cargo build --release --locked -q && cp target/release/spawn-databuilder /bin-vol/'
+  'cp -r /src/Cargo.toml /src/Cargo.lock /src/src /src/docs /tmp/ && cd /tmp && cargo build --release --locked -q --features unattended && cp target/release/spawn-databuilder /bin-vol/'
 
 echo "## build images" >&2
 docker build -q -t db-bench-mockdata --build-arg REF="$MOCKDATA_REF" - >/dev/null <<'DOCKER'

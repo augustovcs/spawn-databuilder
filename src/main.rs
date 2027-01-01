@@ -16,6 +16,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+mod approve;
 mod ui;
 
 /// High and unusual on purpose; the next ones are tried when it is taken.
@@ -103,7 +104,7 @@ fn engine(job: &Job) -> Result<Engine, Vec<String>> {
 }
 
 async fn health() -> Json<Value> {
-    Json(json!({ "name": "spawn-databuilder", "version": env!("CARGO_PKG_VERSION") }))
+    Json(json!({ "name": "spawn-databuilder", "version": env!("CARGO_PKG_VERSION"), "approval": approve::MODE }))
 }
 
 async fn primitives() -> &'static str {
@@ -133,6 +134,20 @@ async fn generate(Json(job): Json<Job>) -> Response {
             return Err((StatusCode::CONFLICT, body));
         }
         let source = source(&job).map_err(bad)?;
+        let size = plan::plan(&e);
+        let question = format!(
+            "Spawn wants to generate data.\n\n{} rows in {} tables, about {} MB as JSONL\nTables: {}\nFolder: {}\n\nGenerate?",
+            size["total_rows"],
+            e.spec.tables.len(),
+            size["jsonl_mb"],
+            e.spec.tables.iter().map(|t| t.name.as_str()).take(8).collect::<Vec<_>>().join(", "),
+            job.out_dir.display(),
+        );
+        match approve::approve(&question) {
+            Ok(true) => {}
+            Ok(false) => return Err((StatusCode::FORBIDDEN, json!({"errors": ["the user said no in the approval window; stop and do not call again unless the user asks"]}))),
+            Err(x) => return Err((StatusCode::CONFLICT, json!({ "errors": [x] }))),
+        }
         let mut receipt = out::generate(&e, &job.out_dir, &formats, job.data_only).map_err(|e| bad(vec![e]))?;
         if job.record != Some(false) {
             let spec = serde_json::to_value(&e.spec).map_err(|x| bad(vec![x.to_string()]))?;

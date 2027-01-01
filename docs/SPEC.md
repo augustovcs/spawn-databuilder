@@ -67,7 +67,7 @@ No cycles: a value cannot depend on itself through any chain of refs or paths.
 
 - `GET /health`, `GET /primitives` (this document)
 - `POST /plan` (or `/spec/check`) `{"spec" | "spec_path", size}` → errors, or rows and MB per table plus a `confirm` token
-- `POST /generate` `{"spec" | "spec_path", "out_dir", "formats": ["jsonl","sqlite","postgres"], size, "confirm", "title", "source": {"kind", "path" | "text"}}`. Without the right `confirm` it answers 409 with the plan and writes nothing. `out_dir`: absolute, new, empty or from a previous run
+- `POST /generate` `{"spec" | "spec_path", "out_dir", "formats": ["jsonl","sqlite","postgres"], size, "confirm", "title", "source": {"kind", "path" | "text"}}`. Without the right `confirm` it answers 409 with the plan and writes nothing. With it, the service opens a window on the desktop and writes only after the person clicks Yes (403 on No). `out_dir`: absolute, new, empty or from a previous run
 - size: at most one of `target_rows` (all tables together), `target_mb`, `target_gb` (JSONL size), `scale`
 - `POST /validate` `{"spec", "out_dir"}` → violations by rule (needs jsonl)
 - `POST /load` `{"spec", "out_dir", "sqlite_path"}` → append into an existing SQLite database

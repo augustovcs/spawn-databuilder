@@ -15,13 +15,16 @@ Quem pede os dados precisa ver a entrada usada, a spec, o resultado e os benchma
 - Porta alta: 47613 ou a próxima livre, gravada em `~/.spawn/port`.
 - `/generate` exige o token `confirm` devolvido por `/plan`. O token vale para os nomes de tabelas e campos e o tamanho: corrigir uma regra não pede nova confirmação, mudar schema ou volume pede.
 
+## Aprovação humana
+O token só garante que o volume foi calculado. A garantia de que uma pessoa disse sim vem de duas camadas:
+
+1. **Janela do serviço** (`src/approve.rs`): depois do token, o próprio processo abre uma janela no desktop e só grava com o clique em "Sim". Vale para qualquer chamador. Não há variável de ambiente que desligue; só um build com a feature `unattended`, usado por CI e benchmark. Sem desktop, a geração é recusada.
+2. **Hook do plugin** (`hooks/hooks.json`, `scripts/guard-generate.sh`): o Claude Code pede permissão antes de comandos que chamam `/generate` ou compilam a versão `unattended`. Em modos que não perguntam a uma pessoa, bloqueia.
+
+`eval/run.py` pede uma aprovação para o benchmark inteiro e apaga o binário sem janela ao terminar.
+
 ## Limite conhecido
-O serviço garante que o volume foi calculado antes, não que uma pessoa disse sim: quem chama pode pedir o plano e mandar o token em seguida. A pergunta ao usuário é instrução da skill `generate-data`, medida no eval (`eval/run.py`).
-
-## Trava de permissão
-O hook `PreToolUse` (`hooks/hooks.json`, `scripts/guard-generate.sh`) faz o Claude Code pedir permissão a cada comando que chama `/generate`. Nos modos `default`, `acceptEdits` e `plan` a decisão é `ask`; nos demais é `deny`, porque a resposta pode não vir de uma pessoa. `SPAWN_UNATTENDED=1`, definido por quem abre o Claude Code, desliga o hook para eval e CI.
-
-O hook lê o texto do comando. Um script separado ou uma URL montada em pedaços não é visto. Fechar isso exige que a aprovação aconteça dentro do serviço.
+Um agente com acesso ao terminal roda com o teu usuário. Alterando o código, compilando a versão `unattended` fora do hook ou automatizando o mouse, ele ainda contorna; isso exige ação deliberada. E ele sempre pode escrever dados com um script próprio, sem o Spawn. A janela em macOS e Linux não foi testada.
 
 ## Alternativas rejeitadas
 - HTML gerado pelo modelo a cada pedido: inconsistente e custa tokens.
