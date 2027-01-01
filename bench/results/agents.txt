@@ -1,0 +1,8 @@
+## original run
+== claude-direct: rows 200/1000/100 kb 51 violations none
+== claude-script: rows 200/1000/100 kb 135 violations none
+== faker: rows 200/1000/100 kb 133 violations none
+== mockdata: rows 200/1000/100 kb 56 violations none
+== spawn: rows 200/1000/98 kb 126 violations {'ids_not_from_1': 1}
+## spawn after fix
+== spawn: rows 200/1000/98 kb 125 violations none

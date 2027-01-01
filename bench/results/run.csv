@@ -1,0 +1,23 @@
+## build spawn-databuilder
+## build images
+mockdata commit: eccb8cc3f0cb18b16d78ce5617b5a9726701fa47
+faker: 40.83.0
+tool,scale,run,seconds,peak_mb,check
+spawn-databuilder,0.1,1,0.07,29,"{"rows": 65017, "orphans": 0, "time_order": 0, "refund_over_order": 0}"
+mockdata,0.1,1,0.99,133,"{"rows": 65000, "orphans": 0, "time_order": 0, "refund_over_order": 2480}"
+faker-script,0.1,1,0.83,26,"{"rows": 64955, "orphans": 0, "time_order": 0, "refund_over_order": 0}"
+spawn-databuilder,0.1,2,0.06,28,"{"rows": 65017, "orphans": 0, "time_order": 0, "refund_over_order": 0}"
+mockdata,0.1,2,0.89,133,"{"rows": 65000, "orphans": 0, "time_order": 0, "refund_over_order": 2480}"
+faker-script,0.1,2,0.85,25,"{"rows": 64955, "orphans": 0, "time_order": 0, "refund_over_order": 0}"
+spawn-databuilder,0.1,3,0.06,29,"{"rows": 65017, "orphans": 0, "time_order": 0, "refund_over_order": 0}"
+mockdata,0.1,3,0.92,133,"{"rows": 65000, "orphans": 0, "time_order": 0, "refund_over_order": 2480}"
+faker-script,0.1,3,0.86,26,"{"rows": 64955, "orphans": 0, "time_order": 0, "refund_over_order": 0}"
+spawn-databuilder,1,1,0.31,100,"{"rows": 650067, "orphans": 0, "time_order": 0, "refund_over_order": 0}"
+mockdata,1,1,5.66,479,"{"rows": 650000, "orphans": 0, "time_order": 0, "refund_over_order": 24751}"
+faker-script,1,1,6.30,94,"{"rows": 649766, "orphans": 0, "time_order": 0, "refund_over_order": 0}"
+spawn-databuilder,1,2,0.28,100,"{"rows": 650067, "orphans": 0, "time_order": 0, "refund_over_order": 0}"
+mockdata,1,2,5.68,488,"{"rows": 650000, "orphans": 0, "time_order": 0, "refund_over_order": 24751}"
+faker-script,1,2,5.90,94,"{"rows": 649766, "orphans": 0, "time_order": 0, "refund_over_order": 0}"
+spawn-databuilder,1,3,0.31,101,"{"rows": 650067, "orphans": 0, "time_order": 0, "refund_over_order": 0}"
+mockdata,1,3,5.78,477,"{"rows": 650000, "orphans": 0, "time_order": 0, "refund_over_order": 24751}"
+faker-script,1,3,5.82,94,"{"rows": 649766, "orphans": 0, "time_order": 0, "refund_over_order": 0}"
