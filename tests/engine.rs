@@ -154,3 +154,17 @@ fn serial_keys_have_no_gaps_in_child_tables() {
     assert_eq!(validate(&spec, &d).unwrap()["ok"], true);
     fs::remove_dir_all(d).unwrap();
 }
+
+#[test]
+fn size_and_confirmation_token() {
+    use spawn_databuilder::plan::{confirm_token, estimate, sized, Size};
+    let spec = || Spec::from_value(example("stripe-billing")).unwrap();
+    let rows = |n| sized(spec(), &Size { target_rows: Some(n), ..Default::default() }).unwrap();
+    let e = rows(20_000);
+    let total: u64 = estimate(&e).iter().map(|t| t.rows).sum();
+    assert!((16_000..24_000).contains(&total), "asked 20000, planned {total}");
+    assert_eq!(confirm_token(&e), confirm_token(&rows(20_000)));
+    assert_ne!(confirm_token(&e), confirm_token(&rows(40_000)), "a new size needs a new yes");
+    assert!(sized(spec(), &Size { target_rows: Some(10), target_gb: Some(1.0), ..Default::default() }).is_err());
+    assert!(sized(spec(), &Size { target_mb: Some(-1.0), ..Default::default() }).is_err());
+}
