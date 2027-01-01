@@ -24,7 +24,7 @@ fn text(v: &Value) -> String {
 
 /// 1234567.5 -> "1,234,567.5"
 fn num(n: f64) -> String {
-    let s = if n.fract() == 0.0 { format!("{n:.0}") } else if n.abs() < 1.0 { format!("{n:.3}") } else { format!("{n:.1}") };
+    let s = if n.fract() == 0.0 { format!("{n:.0}") } else if n.abs() < 1.0 { format!("{n:.3}").trim_end_matches('0').to_string() } else { format!("{n:.1}") };
     let (int, frac) = s.split_once('.').map_or((s.as_str(), None), |(a, b)| (a, Some(b)));
     let (sign, digits) = int.strip_prefix('-').map_or(("", int), |d| ("-", d));
     let grouped: Vec<&str> = digits.as_bytes().rchunks(3).rev().map(|c| std::str::from_utf8(c).unwrap_or("")).collect();
@@ -210,14 +210,19 @@ fn violations(run: &Value) -> Markup {
             @let (table, field) = place.split_once('.').unwrap_or((place, ""));
             @let (title, help) = explain(code);
             @let total = run["receipt"]["rows"][table].as_f64().unwrap_or(0.0);
-            @let rule = list(&run["spec"]["tables"]).iter().find(|t| t["name"] == table)
-                .and_then(|t| list(&t["fields"]).iter().find(|f| f["name"] == field));
+            @let spec_table = list(&run["spec"]["tables"]).iter().find(|t| t["name"] == table);
+            // a schema violation is explained by the schema, not by how the field is generated
+            @let rule = spec_table.and_then(|t| if code == "schema" {
+                t["schema"]["properties"].get(field).or(Some(&t["schema"]))
+            } else {
+                list(&t["fields"]).iter().find(|f| f["name"] == field)
+            });
             section.card.broken {
                 h2 { (title) }
                 p.where { code { (table) "." (field) } " · " (num(*count as f64)) " rows" @if total > 0.0 { " of " (num(total)) " (" (num((1000.0 * *count as f64 / total).round() / 10.0)) "%)" } }
                 p.note { (help) }
                 @if let Some(rule) = rule {
-                    h3 { "Rule in the spec" }
+                    h3 { @if code == "schema" { "JSON Schema rule" } @else { "Rule in the spec" } }
                     pre { (rule.to_string()) }
                 }
                 @let examples: Vec<Vec<String>> = list(&report["examples"]).iter()
