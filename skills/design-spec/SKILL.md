@@ -16,4 +16,6 @@ Run `serve-data` first and read `GET /primitives`. The spec may only use what is
    ```
 5. Walk the rule ledger from `import-source` line by line against the spec. Each line is either expressed or reported to the user as not expressible.
 
+Do not plan a post-processing script for what the spec cannot express: generate what it can and report the rest.
+
 Then continue with `generate-data`, which asks the user to confirm the size. If a rule cannot be expressed, offer `extend-engine`.

@@ -8,6 +8,8 @@ argument-hint: "[rows=N | mb=N | gb=N] [formats=jsonl,sqlite,postgres]"
 
 Run `serve-data` first. Needs a checked spec (`design-spec`).
 
+The output is what the engine writes. Never write a script that edits, derives or completes the generated files, and never add helper columns to fake a rule. A rule the spec language cannot express stays unmet: say which one, before asking for confirmation, and offer `extend-engine`.
+
 ## 1. Size
 
 Take it from the arguments or the request: `rows=N` → `"target_rows": N` (all tables together), `mb=N` → `"target_mb"`, `gb=N` → `"target_gb"` (both are JSONL size). At most one. None given: ask which size, or propose the spec's own rows.
@@ -17,6 +19,8 @@ Take it from the arguments or the request: `rows=N` → `"target_rows": N` (all 
 ```bash
 curl -s -H 'content-type: application/json' $SPAWN/plan -d '{"spec_path":"C:/abs/spec.json","target_rows":100000}'
 ```
+
+Plan with the same size parameter you will send to `/generate`.
 
 ## 3. Confirm (mandatory, every time)
 
@@ -35,7 +39,7 @@ curl -s -H 'content-type: application/json' $SPAWN/generate -d '{
   "formats": ["jsonl"],
   "target_rows": 100000,
   "confirm": "<confirm from the plan>",
-  "title": "short name of this request",
+  "title": "short name of this request, in English",
   "source": {"kind": "openapi", "path": "C:/abs/spawn/source.json"}
 }'
 ```
