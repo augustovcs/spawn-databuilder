@@ -357,9 +357,11 @@ impl Engine {
     /// siblings' sum is at most fraction * total <= total.
     fn share(&self, t: usize, slot: u64, f: usize, of: &str, min: f64, max: f64) -> Value {
         let total = self.path(t, slot, of);
+        // siblings split a value only when it comes from their common parent
+        let split = self.spec.tables[t].per.as_ref().is_some_and(|p| of.strip_prefix(p.ref_field.as_str()).is_some_and(|rest| rest.starts_with('.')));
         let (ps, k, n) = match self.parent_of(t, slot) {
-            Some((_, ps, k)) => (ps, k, self.children(t, ps)),
-            None => (slot, 0, 1),
+            Some((_, ps, k)) if split => (ps, k, self.children(t, ps)),
+            _ => (slot, 0, 1),
         };
         let mut fr = self.rng(t, ps, f, VALUE);
         let fraction = if min >= max { max } else { min + fr.f64() * (max - min) };

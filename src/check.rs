@@ -36,8 +36,9 @@ impl Report {
             self.explained += 1;
             return;
         }
-        *self.violations.entry(format!("{rule}:{table}.{field}")).or_default() += 1;
-        if self.examples.len() < 10 {
+        let seen = self.violations.entry(format!("{rule}:{table}.{field}")).or_default();
+        *seen += 1;
+        if *seen <= 3 {
             self.examples.push(json!({"rule": rule, "table": table, "field": field, "id": id, "detail": detail}));
         }
     }
@@ -242,8 +243,9 @@ pub fn validate(spec: &Spec, dir: &Path) -> Result<Value, String> {
                     }
                     Kind::Share { of, .. } => {
                         if let (Some(total), Some(x)) = (lookup(t, &row, of, &rep.injected).as_f64(), v.as_f64()) {
-                            // group siblings by the parent reference
-                            let parent = table.per.as_ref().map_or_else(|| id.to_string(), |p| get(&row, &p.ref_field).to_string());
+                            // siblings are summed only when they split their parent's value; otherwise each row is bounded alone
+                            let split = table.per.as_ref().filter(|p| of.strip_prefix(p.ref_field.as_str()).is_some_and(|rest| rest.starts_with('.')));
+                            let parent = split.map_or_else(|| id.to_string(), |p| get(&row, &p.ref_field).to_string());
                             if first_time {
                                 let e = shares.entry((fname.clone(), parent)).or_insert((0.0, total));
                                 e.0 += x;

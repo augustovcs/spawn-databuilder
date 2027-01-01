@@ -168,3 +168,27 @@ fn size_and_confirmation_token() {
     assert!(sized(spec(), &Size { target_rows: Some(10), target_gb: Some(1.0), ..Default::default() }).is_err());
     assert!(sized(spec(), &Size { target_mb: Some(-1.0), ..Default::default() }).is_err());
 }
+
+#[test]
+fn share_of_the_rows_own_value_is_not_split_between_siblings() {
+    let spec = Spec::from_value(json!({"version": 1, "seed": 3, "tables": [
+        {"name": "carts", "rows": 50, "fields": [{"name": "id", "type": "serial"}]},
+        {"name": "items", "per": {"ref": "cart_id", "min": 3, "max": 5}, "fields": [
+            {"name": "id", "type": "serial"},
+            {"name": "cart_id", "type": "ref", "table": "carts"},
+            {"name": "total", "type": "int", "min": 1000, "max": 9000},
+            {"name": "discounted", "type": "share", "of": "total", "min": 0.75, "max": 1.0}
+        ]}
+    ]}))
+    .unwrap();
+    let dir = std::env::temp_dir().join(format!("spawn-share-{}", std::process::id()));
+    let e = Engine::new(spec.clone(), 1.0).unwrap();
+    generate(&e, &dir, &[Format::Jsonl], false).unwrap();
+    for line in fs::read_to_string(dir.join("items.jsonl")).unwrap().lines() {
+        let row: Value = serde_json::from_str(line).unwrap();
+        let (total, part) = (row["total"].as_i64().unwrap(), row["discounted"].as_i64().unwrap());
+        assert!(part <= total && part >= total * 3 / 4 - 1, "{part} of {total}");
+    }
+    assert_eq!(validate(&spec, &dir).unwrap()["violations"], 0);
+    let _ = fs::remove_dir_all(dir);
+}
