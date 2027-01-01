@@ -1,6 +1,6 @@
 ---
 name: validate-data
-description: Check generated data against the spec rules (keys, references, state and sum rules, JSON Schema) and report violations.
+description: Check generated data against the spec rules and the rule ledger (keys, references, state and sum rules, JSON Schema), fix the spec and regenerate until it passes.
 ---
 
 # validate-data
@@ -8,13 +8,17 @@ description: Check generated data against the spec rules (keys, references, stat
 Run `serve-data` first. Needs JSONL output.
 
 ```bash
-curl -s -H 'content-type: application/json' http://127.0.0.1:7878/validate -d '{"spec_path":"C:/abs/spec.json","out_dir":"C:/abs/out"}'
+curl -s -H 'content-type: application/json' $SPAWN/validate -d '{"spec_path":"C:/abs/spec.json","out_dir":"C:/abs/out"}'
 ```
 
 `ok: true` means zero unexplained violations. `explained_by_injected_faults` counts problems you asked for.
 
-Memory grows with volume (roughly 2.3 GB for 1 GB of data). For big sets, validate a smaller `scale` of the same spec and seed.
+## Correction loop (every input format)
 
-A violation with no injected fault is a wrong spec or an engine bug: show the `examples`, fix the spec, and if the spec is right, report the bug. Never edit the generated files to make it pass.
+1. The validator only knows the spec. Also read a few rows per table and check them against the rule ledger from `import-source`: a rule missing from the spec passes validation and is still wrong.
+2. On a violation or a missed rule, fix the spec, never the generated files, and generate again. Same tables, fields and size keep the same `confirm` token.
+3. At most three rounds. Then report what still fails, with the `examples`. If the spec is right and the data is wrong, it is an engine bug: say so.
+
+Memory grows with volume (roughly 2.3 GB for 1 GB of data). For big sets, validate a smaller size of the same spec and seed.
 
 Validation proves the data follows the spec. It does not prove the spec matches the real platform: review rules marked as inferred.

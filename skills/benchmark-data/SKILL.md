@@ -1,12 +1,25 @@
 ---
 name: benchmark-data
-description: Benchmark the spawn-databuilder engine (speed, size, memory, integrity) and compare it with other generators on the same machine.
+description: Run a Spawn benchmark and show it at /benchmark. type=rules (does Claude extract and enforce the input's rules), type=agents (plugin against Claude writing a script), type=engine (speed by volume). mode=single or mode=multi (Haiku, Sonnet and Opus).
+argument-hint: "type=rules|agents|engine [mode=single|multi] [model=haiku|sonnet|opus] [cases=id,id]"
 ---
 
 # benchmark-data
 
-Run `serve-data` first.
+Run `serve-data` first. Needs Python 3.
 
-For the user's own spec: call `generate-data` three times with the same `target_mb`, take the median `seconds` from the responses, then `validate-data` once at a smaller scale.
+Read `type`, `mode`, `model` and `cases` from the arguments. Defaults: `type=rules mode=single model=sonnet`.
 
-Comparison against other tools lives in the repository: `bench/README.md` has the commands. Publish a number only with the command, versions and machine next to it. Never report a tool you did not run.
+`rules` and `agents` start one headless Claude per case, model and contestant and spend real tokens. Before running them, tell the user how many runs that is (10 cases; multi triples it, agents doubles it) and wait for a yes.
+
+```bash
+python "${CLAUDE_SKILL_DIR}/../../eval/run.py" --type rules --mode multi
+```
+
+Add `--model` (single mode) or `--cases a,b` when given. The cases and their answer keys are in `eval/cases.json`. Then open the page:
+
+```bash
+bash "${CLAUDE_SKILL_DIR}/../../scripts/open-ui.sh" /benchmark
+```
+
+Report the numbers with their conditions: runs per combination, date, who wrote the answer key. Never report a tool or model you did not run. Speed comparison against other generators: `bench/run.sh`.

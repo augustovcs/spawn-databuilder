@@ -1,25 +1,57 @@
 ---
 name: generate-data
-description: Generate the dataset from a spawn-databuilder spec as JSONL, SQLite and/or a Postgres COPY script, at a chosen row count or size.
+description: Generate the dataset from a spawn-databuilder spec as JSONL, SQLite and/or a Postgres COPY script, at a chosen size (rows or GB), after the user confirms it. Opens the result in the web panel.
+argument-hint: "[rows=N | mb=N | gb=N] [formats=jsonl,sqlite,postgres]"
 ---
 
 # generate-data
 
 Run `serve-data` first. Needs a checked spec (`design-spec`).
 
+## 1. Size
+
+Take it from the arguments or the request: `rows=N` → `"target_rows": N` (all tables together), `mb=N` → `"target_mb"`, `gb=N` → `"target_gb"` (both are JSONL size). At most one. None given: ask which size, or propose the spec's own rows.
+
+## 2. Plan
+
 ```bash
-curl -s -H 'content-type: application/json' http://127.0.0.1:7878/generate -d '{
+curl -s -H 'content-type: application/json' $SPAWN/plan -d '{"spec_path":"C:/abs/spec.json","target_rows":100000}'
+```
+
+## 3. Confirm (mandatory, every time)
+
+Show the user: each table with its rows, total rows, size, formats, output folder, and every rule you inferred or could not express. Then ask for a yes, with AskUserQuestion when available, otherwise by ending your turn with the question.
+
+- A size named in the original request is not a confirmation: the user has not seen the plan yet.
+- Do not send `confirm` until a user message that came after the plan says yes. No exception for small sizes, tests or time pressure.
+- Changing the size, tables or fields gives a new token: show the new plan and ask again.
+
+## 4. Generate
+
+```bash
+curl -s -H 'content-type: application/json' $SPAWN/generate -d '{
   "spec_path": "C:/abs/spec.json",
   "out_dir": "C:/abs/out",
-  "formats": ["jsonl", "sqlite", "postgres"],
-  "target_mb": 1024
+  "formats": ["jsonl"],
+  "target_rows": 100000,
+  "confirm": "<confirm from the plan>",
+  "title": "short name of this request",
+  "source": {"kind": "openapi", "path": "C:/abs/spawn/source.json"}
 }'
 ```
 
-- `formats`: any of `jsonl`, `sqlite`, `postgres`. Ask for only what is needed: SQLite is the slowest.
-- Size: `target_mb` (approximate JSONL size) or `scale` (multiplies root rows). Omit both for the spec's rows.
+- `source.kind`: openapi, swagger, asyncapi, graphql, prisma, sql, jsonschema, json, docs or chat.
+- `formats`: ask only for what is needed, SQLite is the slowest. `jsonl` is required for validation.
 - `data_only: true` leaves `CREATE TABLE` out of `data.sql`.
 - `out_dir` must be new, empty or from an earlier run.
 - Check free disk space before large runs: all three formats of 1 GB take about 2.5 GB.
 
-Then run `validate-data` (needs `jsonl`). Report rows, files and seconds from the response.
+## 5. Check, fix, show
+
+Run `validate-data`. Then open the page the response returned:
+
+```bash
+bash "${CLAUDE_SKILL_DIR}/../../scripts/open-ui.sh" "/graph?run=<id from page>"
+```
+
+Report rows, files, seconds, validation result, rules not covered and the page URL.

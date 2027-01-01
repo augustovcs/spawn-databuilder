@@ -9,7 +9,7 @@ Run `serve-data` first. Confirm with the user which database, and that it is not
 
 SQLite, appending into existing tables (columns matched by name):
 ```bash
-curl -s -H 'content-type: application/json' http://127.0.0.1:7878/load -d '{"spec_path":"C:/abs/spec.json","out_dir":"C:/abs/out","sqlite_path":"C:/abs/app.db"}'
+curl -s -H 'content-type: application/json' $SPAWN/load -d '{"spec_path":"C:/abs/spec.json","out_dir":"C:/abs/out","sqlite_path":"C:/abs/app.db"}'
 ```
 
 Postgres: `data.sql` from `generate-data` (format `postgres`):

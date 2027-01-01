@@ -7,13 +7,13 @@ description: Write and check a spawn-databuilder spec (JSON) from imported entit
 
 Run `serve-data` first and read `GET /primitives`. The spec may only use what is listed there.
 
-1. Write `<project>/spawn/spec.json`. Order tables parents first.
+1. Write `<project>/spawn/spec.json`. Order tables parents first. Table and field names: exactly the ones the user asked for.
 2. Make data realistic, not just valid: `zipf` for popular parents, `lognormal` for money, weights for states, `spikes` for seasonal peaks, small text `banks` you write yourself (20 to 200 sentences).
 3. Express rules structurally: `copy`, `map`, `calc`, `share`, `only_when`, `per.when`, `keep_if`. Add a JSON Schema in `table.schema` when an OpenAPI component exists.
-4. Check it:
+4. Check it, and fix every error it reports before going on:
    ```bash
-   curl -s -H 'content-type: application/json' -d '{"spec_path":"C:/abs/spec.json"}' http://127.0.0.1:7878/spec/check
+   curl -s -H 'content-type: application/json' -d '{"spec_path":"C:/abs/spec.json"}' $SPAWN/plan
    ```
-5. Tell the user rows per table, estimated size, and every inferred rule. Ask only what changes the data.
+5. Walk the rule ledger from `import-source` line by line against the spec. Each line is either expressed or reported to the user as not expressible.
 
-If a rule cannot be expressed, say so and offer `extend-engine`. Do not fake it with random values.
+Then continue with `generate-data`, which asks the user to confirm the size. If a rule cannot be expressed, offer `extend-engine`.
