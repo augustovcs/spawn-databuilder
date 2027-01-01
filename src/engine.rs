@@ -4,6 +4,8 @@
 use crate::spec::{parse_time, Cond, Dist, Kind, Spec, Spike};
 use std::collections::HashMap;
 use serde_json::{Number, Value};
+use std::cell::RefCell;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
 
 /// SplitMix64, written here so the stream can never change under a dependency update.
@@ -110,6 +112,15 @@ pub struct Engine {
     /// Built on first use, one per sum/count and per lookup field.
     totals: HashMap<(usize, usize), OnceLock<Totals>>,
     indexes: HashMap<(usize, usize), OnceLock<Index>>,
+    id: u64,
+}
+
+static ENGINES: AtomicU64 = AtomicU64::new(1);
+
+thread_local! {
+    /// The last child counts of this thread, by table: (engine, parent slot, count). Neighbouring
+    /// slots ask for the same parent over and over, and most of them are empty.
+    static COUNTS: RefCell<Vec<(u64, u64, u64)>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Per parent slot.
@@ -149,7 +160,7 @@ impl Engine {
         };
         let totals = fields(|k| matches!(k, Kind::Sum { .. } | Kind::Count { .. })).map(|k| (k, OnceLock::new())).collect();
         let indexes = fields(|k| matches!(k, Kind::Lookup { .. })).map(|k| (k, OnceLock::new())).collect();
-        Ok(Engine { slots: slots.into_iter().map(Option::unwrap).collect(), spec, before, totals, indexes })
+        Ok(Engine { slots: slots.into_iter().map(Option::unwrap).collect(), spec, before, totals, indexes, id: ENGINES.fetch_add(1, Ordering::Relaxed) })
     }
 
     fn rng(&self, t: usize, slot: u64, f: usize, salt: u64) -> Rng {
@@ -167,6 +178,20 @@ impl Engine {
 
     /// How many children parent `ps` has in `per` table `t`.
     pub fn children(&self, t: usize, ps: u64) -> u64 {
+        if let Some(n) = COUNTS.with_borrow(|c| c.get(t).filter(|e| e.0 == self.id && e.1 == ps).map(|e| e.2)) {
+            return n;
+        }
+        let n = self.count_children(t, ps);
+        COUNTS.with_borrow_mut(|c| {
+            if c.len() <= t {
+                c.resize(t + 1, (0, 0, 0));
+            }
+            c[t] = (self.id, ps, n);
+        });
+        n
+    }
+
+    fn count_children(&self, t: usize, ps: u64) -> u64 {
         let per = self.spec.tables[t].per.as_ref().expect("per table");
         let (pt, _, _) = self.parent_of(t, ps * per.cap()).expect("parent");
         if !self.exists(pt, ps) {
