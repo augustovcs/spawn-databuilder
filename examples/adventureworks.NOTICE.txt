@@ -1,5 +1,6 @@
 adventureworks.json is derived from the schema in https://github.com/lorint/AdventureWorks-for-Postgres (install.sql):
 68 tables; volumes follow the original sample database, transactional tables multiplied to reach about 2 GB.
+Keys the source schema defines as composite use hidden fields, so the output loads into that schema unchanged.
 
 Copyright (c) 2020 Polangeles LTD.
 
