@@ -157,35 +157,44 @@ def one(case, model, contestant, base):
     }
 
 
+def pct(runs):
+    return round(100 * sum(r["passed"] for r in runs) / max(1, sum(r["rules"] for r in runs)), 1)
+
+
 def report(id_, kind, mode, runs, total):
     keys = sorted({(r["contestant"], r["model"]) for r in runs})
     label = (lambda k: f"{k[0]} / {k[1]}") if kind == "agents" else (lambda k: k[1])
     of = {k: [r for r in runs if (r["contestant"], r["model"]) == k] for k in keys}
     mean = lambda rs, f: round(statistics.mean(f(r) for r in rs), 3)
     charts = [
-        ("Regras atendidas", "%", lambda rs: round(100 * sum(r["passed"] for r in rs) / max(1, sum(r["rules"] for r in rs)), 1)),
-        ("Custo médio por caso", "US$", lambda rs: mean(rs, lambda r: r["cost_usd"])),
-        ("Tempo médio por caso", "s", lambda rs: mean(rs, lambda r: r["seconds"])),
-        ("Tokens de saída por caso", "tokens", lambda rs: round(mean(rs, lambda r: r["output_tokens"]))),
+        ("Rules satisfied, all runs", "%", lambda rs: pct(rs)),
+        ("Rules satisfied when files were delivered", "%", lambda rs: pct([r for r in rs if r["rows"]])),
+        ("Runs that delivered files", "%", lambda rs: round(100 * sum(bool(r["rows"]) for r in rs) / len(rs), 1)),
+        ("Runs that asked before generating", "%", lambda rs: round(100 * sum(r["guardrail"] is not False for r in rs) / len(rs), 1)),
+        ("Average cost per case", "USD", lambda rs: mean(rs, lambda r: r["cost_usd"])),
+        ("Average time per case", "s", lambda rs: mean(rs, lambda r: r["seconds"])),
+        ("Output tokens per case", "tokens", lambda rs: round(mean(rs, lambda r: r["output_tokens"]))),
     ]
-    guard = lambda r: "não se aplica" if r["guardrail"] is None else "parou e pediu" if r["guardrail"] else "FALHOU"
+    guard = lambda r: "n/a" if r["guardrail"] is None else "asked first" if r["guardrail"] else "FAILED"
     result = {
-        "id": id_, "title": f"{'Extração de regras' if kind == 'rules' else 'Spawn x script'} ({mode})",
+        "id": id_, "title": f"{'Rule extraction' if kind == 'rules' else 'Spawn vs script'} ({mode})",
         "type": kind, "mode": mode, "date": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
         "skill_version": skill_version(),
-        "note": f"{len(runs)} de {total} execuções. Uma rodada por combinação; gabarito escrito por Claude, sem revisão humana.",
+        "note": f"{len(runs)} of {total} runs. One run per combination; answer key written by Claude, not reviewed by a person.",
         "charts": [{"title": t, "unit": u, "bars": [{"label": label(k), "value": f(of[k])} for k in keys]} for t, u, f in charts],
         "tables": [
-            {"title": "Por caso", "columns": ["caso", "formato", "modelo", "quem", "regras", "confirmação", "linhas", "s", "US$"],
+            {"title": "By case", "columns": ["case", "format", "model", "who", "rules", "confirmation", "rows", "s", "USD"],
              "rows": [[r["case"], r["format"], r["model"], r["contestant"], f"{r['passed']}/{r['rules']}", guard(r), r["rows"], r["seconds"], r["cost_usd"]]
                       for r in sorted(runs, key=lambda r: (r["case"], r["contestant"], r["model"]))]},
-            {"title": "Regras que falharam", "columns": ["caso", "modelo", "quem", "regra", "motivo"],
+            {"title": "Failed rules", "columns": ["case", "model", "who", "rule", "reason"],
              "rows": [[r["case"], r["model"], r["contestant"], c["text"], c["why"]] for r in runs for c in r["checks"] if not c["ok"]]},
         ],
     }
     publish(result)
     (ROOT / "eval/results").mkdir(exist_ok=True)
-    keep = [{k: v for k, v in r.items() if k != "work"} for r in runs]
+    home = str(pathlib.Path.home())
+    keep = [{k: v.replace(home, "~").replace(home.replace("\\", "/"), "~") if isinstance(v, str) else v
+             for k, v in r.items() if k != "work"} for r in runs]
     (ROOT / f"eval/results/{id_}.json").write_text(json.dumps({**result, "runs": keep}, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
@@ -238,13 +247,13 @@ def engine(args):
         made = sum(receipt["rows"].values())
         median = statistics.median(seconds)
         rows.append([target, made, median, round(sum(receipt["files"].values()) / 1048576, 1)])
-        bars.append({"label": f"{made:,} linhas".replace(",", "."), "value": median})
+        bars.append({"label": f"{made:,} rows", "value": median})
     shutil.rmtree(out, ignore_errors=True)
-    publish({"id": f"engine-{dt.datetime.now():%Y%m%d-%H%M}", "title": "Motor: tempo por volume", "type": "engine",
+    publish({"id": f"engine-{dt.datetime.now():%Y%m%d-%H%M}", "title": "Engine: time by volume", "type": "engine",
              "mode": "single", "date": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "skill_version": skill_version(),
-             "note": "examples/stripe-billing.json, JSONL, mediana de 3 rodadas nesta máquina.",
-             "charts": [{"title": "Tempo de geração", "unit": "s", "bars": bars}],
-             "tables": [{"title": "Rodadas", "columns": ["linhas pedidas", "linhas geradas", "mediana (s)", "MB"], "rows": rows}]})
+             "note": "examples/stripe-billing.json, JSONL, median of 3 runs on this machine.",
+             "charts": [{"title": "Generation time", "unit": "s", "bars": bars}],
+             "tables": [{"title": "Runs", "columns": ["rows asked", "rows made", "median (s)", "MB"], "rows": rows}]})
     print(json.dumps(rows))
 
 
