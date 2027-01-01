@@ -179,6 +179,16 @@ fn column_type(e: &Engine, t: usize, f: usize) -> (&'static str, &'static str) {
                 if real { ("REAL", "double precision") } else { ("INTEGER", "bigint") }
             }
             Kind::List { .. } => ("TEXT", "jsonb"),
+            Kind::Switch { cases, .. } => cases.values().next().map_or(("TEXT", "text"), |p| path(p)),
+            Kind::Count { .. } => ("INTEGER", "bigint"),
+            Kind::Sum { table, field, .. } => {
+                let c = e.spec.table(table).expect("checked");
+                column_type(e, c, e.spec.tables[c].field(field).expect("checked"))
+            }
+            Kind::Lookup { table, take, .. } => {
+                let c = e.spec.table(table).expect("checked");
+                column_type(e, c, e.spec.tables[c].field(take).expect("checked"))
+            }
             _ => ("TEXT", "text"),
         }
     }
@@ -245,7 +255,8 @@ pub fn order(e: &Engine) -> Vec<usize> {
             while let Kind::List { of, .. } = kind {
                 kind = of;
             }
-            if let Kind::Ref { table, .. } = kind {
+            // a looked-up key is a foreign key too, so its table is written first
+            if let Kind::Ref { table, .. } | Kind::Lookup { table, .. } = kind {
                 visit(e, e.spec.table(table).expect("checked"), seen, out);
             }
         }

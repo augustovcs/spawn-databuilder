@@ -18,6 +18,8 @@ docker exec -i <container> psql -U <user> -d <db> -q -v ON_ERROR_STOP=1 --single
 ```
 For a large volume, load a small sample first (`target_mb` of a few dozen), fix what the database rejects, empty the tables you filled, then generate the full size. Each generation opens an approval window: say how many to expect. Afterwards count the rows per table in the database.
 
+After loading, prove the cross-table rules with SQL, one query per rule that counts the rows breaking it (totals against their children, counters, looked-up values, history against its source, trees without cycles), and report each count. `/validate` does not recompute these.
+
 Without Docker:
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -f C:/abs/out/data.sql

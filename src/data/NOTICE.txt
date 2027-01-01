@@ -1,0 +1,2 @@
+The name lists in this folder come from Faker 40.83.0 (https://github.com/joke2k/faker), MIT License.
+Copyright (c) 2012 Daniele Faraglia.

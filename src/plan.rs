@@ -28,7 +28,8 @@ pub fn estimate(e: &Engine) -> Vec<TableEstimate> {
     (0..e.spec.tables.len())
         .map(|t| {
             let slots = e.slots[t];
-            let n = slots.min(400);
+            // child tables have many empty slots, so they need a bigger sample
+            let n = slots.min(if e.spec.tables[t].per.is_some() { 4000 } else { 400 });
             let step = slots / n.max(1);
             let (mut rows, mut bytes) = (0u64, 0usize);
             for i in 0..n {

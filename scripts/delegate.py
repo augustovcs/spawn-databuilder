@@ -9,7 +9,7 @@ import argparse, json, os, pathlib, shutil, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKILL = "spawn-databuilder:build-dataset"
 TOOLS = ["Skill", "Read", "Write", "Edit", "Glob", "Grep"] + [f"Bash({c} *)" for c in
-         ("curl", "bash", "python", "psql", "docker exec", "cat", "echo", "ls", "head", "tail", "wc", "grep", "du", "df", "mkdir", "cp")]
+         ("curl", "bash", "python", "psql", "docker exec", "cat", "echo", "ls", "pwd", "cd", "head", "tail", "wc", "grep", "du", "df", "mkdir", "cp")]
 
 
 def line(text, limit=400):

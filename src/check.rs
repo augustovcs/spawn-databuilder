@@ -202,7 +202,7 @@ pub fn validate(spec: &Spec, dir: &Path) -> Result<Value, String> {
                 let modeled_null = f.null_rate.is_some_and(|p| p > 0.0);
                 if v.is_null() {
                     // values derived from a parent may be null because the parent value is
-                    let derived = matches!(f.kind, Kind::Copy { .. } | Kind::Calc { .. } | Kind::After { .. } | Kind::Sequence { .. } | Kind::Share { .. } | Kind::Const { .. } | Kind::Choice { .. } | Kind::Map { .. });
+                    let derived = matches!(f.kind, Kind::Copy { .. } | Kind::Calc { .. } | Kind::Switch { .. } | Kind::Lookup { .. } | Kind::Ref { earlier: true, .. } | Kind::Ref { above: Some(_), .. } | Kind::After { .. } | Kind::Sequence { .. } | Kind::Share { .. } | Kind::Const { .. } | Kind::Choice { .. } | Kind::Map { .. });
                     if !modeled_null && !derived {
                         rep.add("null", name, fname, &id, "unexpected null".into());
                     }
@@ -275,7 +275,10 @@ pub fn validate(spec: &Spec, dir: &Path) -> Result<Value, String> {
     let total: u64 = rep.violations.values().sum();
     let mut violations: Vec<_> = rep.violations.into_iter().collect();
     violations.sort();
+    // rules this validator does not recompute: check them in the database or by hand
+    let unchecked: Vec<String> = spec.tables.iter().flat_map(|t| t.fields.iter().filter(|f| matches!(f.kind, Kind::Template { .. } | Kind::Switch { .. } | Kind::Sum { .. } | Kind::Count { .. } | Kind::Lookup { .. } | Kind::TreePath { .. })).map(move |f| format!("{}.{}", t.name, f.name))).collect();
     Ok(json!({
+        "unchecked": unchecked,
         "ok": total == 0,
         "rows": counts,
         "violations": total,

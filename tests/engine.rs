@@ -223,3 +223,82 @@ fn hidden_fields_give_composite_keys_without_extra_columns() {
     assert_eq!(validate(&spec, &dir).unwrap()["violations"], 0);
     let _ = fs::remove_dir_all(dir);
 }
+
+#[test]
+fn rules_across_rows_and_tables_hold() {
+    let spec = Spec::from_value(json!({"version": 1, "seed": 9, "tables": [
+        {"name": "sellers", "rows": 30, "fields": [
+            {"name": "id", "type": "serial"},
+            {"name": "boss", "type": "ref", "table": "sellers", "earlier": true},
+            {"name": "path", "type": "tree_path", "parent": "boss"},
+            {"name": "first", "type": "first_name"},
+            {"name": "login", "type": "template", "format": "{first|slug}.{id:04}@example.com"},
+            {"name": "sales", "type": "sum", "table": "orders", "by": "seller", "field": "total"},
+            {"name": "orders", "type": "count", "table": "orders", "by": "seller"}
+        ]},
+        {"name": "rates", "rows": 60, "fields": [
+            {"name": "id", "type": "serial"},
+            {"name": "currency", "type": "choice", "values": ["BRL", "EUR"]},
+            {"name": "day", "type": "timestamp", "start": "2025-01-01", "end": "2025-12-31"}
+        ]},
+        {"name": "orders", "rows": 400, "fields": [
+            {"name": "id", "type": "serial"},
+            {"name": "seller", "type": "ref", "table": "sellers"},
+            {"name": "online", "type": "bool"},
+            {"name": "currency", "type": "choice", "values": ["BRL", "EUR"]},
+            {"name": "at", "type": "timestamp", "start": "2025-06-01", "end": "2025-12-31"},
+            {"name": "rate", "type": "lookup", "table": "rates", "match": {"currency": "currency"}, "latest": {"by": "day", "until": "at"}, "take": "id"},
+            {"name": "total", "type": "sum", "table": "lines", "by": "order_id", "field": "cents"}
+        ]},
+        {"name": "lines", "per": {"ref": "order_id", "min": 5, "max": 5, "dist": "lognormal", "by": {"field": "online", "cases": {"true": [1, 3], "false": [5, 40]}}}, "fields": [
+            {"name": "id", "type": "serial"},
+            {"name": "order_id", "type": "ref", "table": "orders"},
+            {"name": "cents", "type": "int", "min": 100, "max": 9000}
+        ]},
+        {"name": "history", "per": {"ref": "line"}, "fields": [
+            {"name": "id", "type": "serial"},
+            {"name": "line", "type": "ref", "table": "lines"},
+            {"name": "kind", "type": "const", "value": "S"},
+            {"name": "order_id", "type": "switch", "on": "kind", "cases": {"S": "line.order_id"}}
+        ]},
+        {"name": "bom", "rows": 200, "fields": [
+            {"name": "id", "type": "serial"},
+            {"name": "assembly", "type": "ref", "table": "sellers"},
+            {"name": "component", "type": "ref", "table": "sellers", "above": "assembly"}
+        ]}
+    ]}))
+    .unwrap();
+    let dir = std::env::temp_dir().join(format!("spawn-cross-{}", std::process::id()));
+    let e = Engine::new(spec.clone(), 1.0).unwrap();
+    generate(&e, &dir, &[Format::Jsonl, Format::Postgres, Format::Sqlite], false).unwrap();
+    let read = |t: &str| -> Vec<Value> { fs::read_to_string(dir.join(format!("{t}.jsonl"))).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect() };
+    let (sellers, orders, lines, rates) = (read("sellers"), read("orders"), read("lines"), read("rates"));
+    let n = |v: &Value| v.as_i64().unwrap_or(-1);
+
+    for o in &orders {
+        let mine: Vec<_> = lines.iter().filter(|l| l["order_id"] == o["id"]).collect();
+        let allowed = if o["online"] == true { 1..=3 } else { 5..=40 };
+        assert!(allowed.contains(&mine.len()), "{} lines for online={}", mine.len(), o["online"]);
+        assert_eq!(n(&o["total"]), mine.iter().map(|l| n(&l["cents"])).sum::<i64>());
+        let rate = rates.iter().find(|r| r["id"] == o["rate"]).expect("rate");
+        assert_eq!(rate["currency"], o["currency"]);
+        let older = rates.iter().filter(|r| r["currency"] == o["currency"] && n(&r["day"]) <= o["at"].as_i64().unwrap()).map(|r| n(&r["day"])).max();
+        assert_eq!(Some(n(&rate["day"])), older, "not the latest rate before the order");
+    }
+    for s in &sellers {
+        let mine: Vec<_> = orders.iter().filter(|o| o["seller"] == s["id"]).collect();
+        assert_eq!(n(&s["orders"]), mine.len() as i64);
+        assert_eq!(n(&s["sales"]), mine.iter().map(|o| n(&o["total"])).sum::<i64>());
+        assert!(s["boss"].is_null() || n(&s["boss"]) < n(&s["id"]));
+        let path = s["path"].as_str().unwrap();
+        assert!(path.ends_with(&format!("/{}/", n(&s["id"]))));
+        assert_eq!(s["login"].as_str().unwrap().split('@').next().unwrap().rsplit('.').next().unwrap(), format!("{:04}", n(&s["id"])));
+    }
+    for (h, l) in read("history").iter().zip(&lines) {
+        assert_eq!(h["order_id"], l["order_id"]);
+    }
+    for b in read("bom") {
+        assert!(b["component"].is_null() || n(&b["component"]) > n(&b["assembly"]));
+    }
+    let _ = fs::remove_dir_all(dir);
+}

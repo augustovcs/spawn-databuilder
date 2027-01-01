@@ -67,6 +67,35 @@ pub struct Per {
     pub p: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<Cond>,
+    /// Shape of the child count between min and max: lognormal = mostly few, sometimes many.
+    #[serde(default)]
+    pub dist: Dist,
+    /// Another [min, max] depending on a parent value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<PerBy>,
+}
+
+#[derive(Deserialize, Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct PerBy {
+    pub field: String,
+    pub cases: BTreeMap<String, [u64; 2]>,
+}
+
+impl Per {
+    /// Slots reserved for each parent.
+    pub fn cap(&self) -> u64 {
+        self.by.iter().flat_map(|b| b.cases.values()).map(|r| r[1]).fold(self.max, u64::max)
+    }
+}
+
+#[derive(Deserialize, Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct Latest {
+    /// Time field of the looked-up table.
+    pub by: String,
+    /// Path in this row: pick the latest row not after it.
+    pub until: String,
 }
 
 fn one() -> u64 {
@@ -187,6 +216,50 @@ pub enum Kind {
         table: String,
         #[serde(default)]
         dist: Dist,
+        /// Pick a row after the one this other ref field points at (same table): no cycles, no self pairs.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        above: Option<String>,
+        /// Allows `table` to be this table: picks an earlier row (hierarchies). The first rows get null.
+        #[serde(default)]
+        earlier: bool,
+    },
+    /// Text built from other values: "SO{salesorderid:08}", "{firstname|slug}@example.com".
+    Template {
+        format: String,
+    },
+    /// The value of a different path depending on `on`.
+    Switch {
+        on: String,
+        cases: BTreeMap<String, String>,
+        #[serde(default)]
+        default: Value,
+    },
+    /// Adds a field of the rows of `table` whose `by` ref points at this row.
+    Sum {
+        table: String,
+        by: String,
+        field: String,
+        #[serde(default, rename = "where", skip_serializing_if = "Option::is_none")]
+        filter: Option<Cond>,
+    },
+    Count {
+        table: String,
+        by: String,
+        #[serde(default, rename = "where", skip_serializing_if = "Option::is_none")]
+        filter: Option<Cond>,
+    },
+    /// `take` from a row of another table whose fields equal values of this row.
+    Lookup {
+        table: String,
+        #[serde(rename = "match")]
+        on: BTreeMap<String, String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        latest: Option<Latest>,
+        take: String,
+    },
+    /// "/1/5/9/": the keys from the root down to this row, following a self ref.
+    TreePath {
+        parent: String,
     },
     Copy {
         from: String,
@@ -293,7 +366,8 @@ impl Spec {
                     Some(Kind::Ref { table, .. }) if table != tn => {}
                     _ => e.push(format!("table '{tn}': per.ref must name a ref field to another table")),
                 }
-                if p.min > p.max || p.max == 0 || p.max > 1000 || !(0.05..=1.0).contains(&p.p) {
+                let bad_case = p.by.iter().flat_map(|b| b.cases.values()).any(|r| r[0] > r[1] || r[1] > 1000);
+                if bad_case || p.min > p.max || p.max == 0 || p.max > 1000 || !(0.05..=1.0).contains(&p.p) {
                     e.push(format!("table '{tn}': per needs min<=max, 1<=max<=1000, 0.05<=p<=1"));
                 }
                 if let (Some(c), Some(Kind::Ref { table, .. })) = (&p.when, t.field(&p.ref_field).map(|i| &t.fields[i].kind)) {
@@ -387,9 +461,71 @@ impl Spec {
                     e.push(format!("{at}: sequence only works in a per table"));
                 }
             }
-            Kind::Ref { table, .. } => {
-                if self.table(table).is_none_or(|p| p == ti) {
-                    e.push(format!("{at}: ref must point at another existing table, got '{table}'"));
+            Kind::Ref { table, above, earlier, .. } => {
+                if self.table(table).is_none_or(|p| (p == ti) != *earlier) {
+                    e.push(format!("{at}: ref points at another existing table, or at its own table with \"earlier\": true; got '{table}'"));
+                }
+                if let Some(a) = above {
+                    let same = self.tables[ti].field(a).is_some_and(|i| matches!(&self.tables[ti].fields[i].kind, Kind::Ref { table: t, .. } if t == table));
+                    if !same {
+                        e.push(format!("{at}: above must name another ref field to '{table}'"));
+                    }
+                }
+            }
+            Kind::Template { format } => {
+                for (p, mods) in placeholders(format) {
+                    path(p, e);
+                    for m in mods {
+                        if !["lower", "upper", "slug", "xml"].contains(&m) && m.parse::<usize>().is_err() {
+                            e.push(format!("{at}: unknown template modifier '{m}' (lower, upper, slug, xml, or a pad width)"));
+                        }
+                    }
+                }
+            }
+            Kind::Switch { on, cases, .. } => {
+                path(on, e);
+                if cases.is_empty() {
+                    e.push(format!("{at}: switch needs cases"));
+                }
+                cases.values().for_each(|p| path(p, e));
+            }
+            Kind::Sum { table, by, filter, .. } | Kind::Count { table, by, filter } => {
+                let Some(child) = self.table(table) else {
+                    e.push(format!("{at}: unknown table '{table}'"));
+                    return;
+                };
+                let c = &self.tables[child];
+                let points_here = c.field(by).is_some_and(|i| matches!(&c.fields[i].kind, Kind::Ref { table: t, .. } if *t == self.tables[ti].name));
+                if !points_here {
+                    e.push(format!("{at}: '{table}.{by}' must be a ref to '{}'", self.tables[ti].name));
+                }
+                if let Kind::Sum { field, .. } = kind {
+                    if c.field(field).is_none() {
+                        e.push(format!("{at}: '{table}' has no field '{field}'"));
+                    }
+                }
+                if filter.as_ref().is_some_and(|w| c.field(&w.field).is_none()) {
+                    e.push(format!("{at}: where.field is not a field of '{table}'"));
+                }
+            }
+            Kind::Lookup { table, on, latest, take } => {
+                let Some(target) = self.table(table).filter(|p| *p != ti) else {
+                    e.push(format!("{at}: lookup needs another existing table, got '{table}'"));
+                    return;
+                };
+                let has = |f: &String| self.tables[target].field(f).is_some();
+                if on.is_empty() || !on.keys().all(has) || !has(take) || latest.as_ref().is_some_and(|l| !has(&l.by)) {
+                    e.push(format!("{at}: match keys, take and latest.by must be fields of '{table}'"));
+                }
+                on.values().for_each(|p| path(p, e));
+                if let Some(l) = latest {
+                    path(&l.until, e);
+                }
+            }
+            Kind::TreePath { parent } => {
+                let ok = self.tables[ti].field(parent).is_some_and(|i| matches!(&self.tables[ti].fields[i].kind, Kind::Ref { earlier: true, .. }));
+                if !ok {
+                    e.push(format!("{at}: tree_path.parent must be a ref with \"earlier\": true"));
                 }
             }
             Kind::Copy { from } => path(from, e),
@@ -400,8 +536,8 @@ impl Spec {
                 }
             }
             Kind::Calc { op, args } => {
-                if !["add", "sub", "mul", "min", "max"].contains(&op.as_str()) || args.is_empty() {
-                    e.push(format!("{at}: calc op must be add, sub, mul, min or max, with args"));
+                if !["add", "sub", "mul", "div", "min", "max"].contains(&op.as_str()) || args.is_empty() {
+                    e.push(format!("{at}: calc op must be add, sub, mul, div, min or max, with args"));
                 }
                 for a in args {
                     match a {
@@ -465,6 +601,43 @@ impl Spec {
         for p in paths {
             add(p, &mut out);
         }
+        // fields of other tables an aggregate or a lookup reads
+        let of = |table: &str, names: &[&str], out: &mut Vec<(usize, usize)>| {
+            if let Some(o) = self.table(table) {
+                out.extend(names.iter().filter_map(|n| self.tables[o].field(n)).map(|i| (o, i)));
+                out.extend(self.tables[o].pk().map(|k| (o, k)));
+            }
+        };
+        match &f.kind {
+            Kind::Template { format } => placeholders(format).iter().for_each(|(p, _)| add(p, &mut out)),
+            Kind::Switch { on, cases, .. } => {
+                add(on, &mut out);
+                cases.values().for_each(|p| add(p, &mut out));
+            }
+            Kind::Sum { table, by, field, filter } => {
+                let mut names = vec![by.as_str(), field.as_str()];
+                names.extend(filter.as_ref().map(|w| w.field.as_str()));
+                of(table, &names, &mut out);
+            }
+            Kind::Count { table, by, filter } => {
+                let mut names = vec![by.as_str()];
+                names.extend(filter.as_ref().map(|w| w.field.as_str()));
+                of(table, &names, &mut out);
+            }
+            Kind::Lookup { table, on, latest, take } => {
+                let mut names: Vec<&str> = on.keys().map(String::as_str).collect();
+                names.push(take);
+                names.extend(latest.as_ref().map(|l| l.by.as_str()));
+                of(table, &names, &mut out);
+                on.values().for_each(|p| add(p, &mut out));
+                if let Some(l) = latest {
+                    add(&l.until, &mut out);
+                }
+            }
+            Kind::TreePath { parent } => add(parent, &mut out),
+            Kind::Ref { above: Some(a), .. } => add(a, &mut out),
+            _ => {}
+        }
         if let Some(c) = &f.only_when {
             add(&c.field, &mut out);
         }
@@ -517,6 +690,19 @@ impl Spec {
         done.insert(node);
         Ok(())
     }
+}
+
+/// `{path|mod|mod}` or `{path:08}` inside a template.
+pub fn placeholders(format: &str) -> Vec<(&str, Vec<&str>)> {
+    format
+        .split('{')
+        .skip(1)
+        .filter_map(|part| part.split_once('}'))
+        .map(|(inside, _)| {
+            let mut parts = inside.split(['|', ':']);
+            (parts.next().unwrap_or(""), parts.collect())
+        })
+        .collect()
 }
 
 fn ident(s: &str) -> bool {

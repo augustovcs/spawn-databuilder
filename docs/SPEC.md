@@ -22,6 +22,8 @@ A spec is one JSON object. The engine only does what is listed here. Anything el
 - `schema` (optional): JSON Schema of one JSONL row, checked by validate
 - `source` (optional): where each rule came from (doc quote, schema path)
 
+`per` also takes `dist` (`uniform`, `lognormal` = mostly few and sometimes many, `zipf`, `normal`) and `by`: `{"field": "onlineorderflag", "cases": {"true": [1, 5], "false": [5, 60]}}`, another [min, max] chosen by a parent value. `max` up to 1000.
+
 ## Field
 
 `{"name": "...", "type": "...", ...}` plus optionally:
@@ -59,6 +61,21 @@ A **path** is a field of the row (`amount`) or follows refs (`price.unit_amount`
 | `calc` | `op`, `args` | add, sub, mul, min, max over numbers and paths |
 | `share` | `of`, `min`, `max` | fraction of a parent value; siblings never sum above it |
 | `list` | `of`, `min`, `max` | array; `of` is a type object such as `{"type": "ref", "table": "products"}` |
+
+## Rules across rows and tables
+
+| type | fields | what it does |
+|---|---|---|
+| `sum` | `table`, `by`, `field`, `where` | adds `field` over the rows of `table` whose ref `by` points at this row (salesperson totals, order subtotal) |
+| `count` | `table`, `by`, `where` | how many such rows |
+| `lookup` | `table`, `match`, `latest`, `take` | `take` of a row of `table` where its fields equal values of this row: `{"match": {"tocurrencycode": "currency"}, "latest": {"by": "ratedate", "until": "orderdate"}, "take": "id"}`. Without `latest`, a random matching row |
+| `switch` | `on`, `cases`, `default` | a different path per value of `on`. With three hidden refs it mirrors several source tables into one history table |
+| `template` | `format` | text from values: `"SO{salesorderid:08}"`, `"{firstname|slug}.{lastname|slug}@example.com"`, XML or JSON documents, links. Modifiers `lower`, `upper`, `slug`, `xml`, pad width. No literal braces |
+| `ref` + `above` | `above` | the row picked comes after the one another ref field picked: bill of materials with no cycles and no self pairs |
+| `ref` + `earlier` | `earlier: true` | ref to the same table, an earlier row or null: hierarchies |
+| `tree_path` | `parent` | `/1/5/9/` from the root to this row, following an `earlier` ref |
+
+A history table that mirrors one source is a `per` child of it (`min` 1, `max` 1) with `copy` fields. `calc` also has `div`. `/validate` does not recompute `sum`, `count`, `lookup`, `switch`, `template` or `tree_path` (it lists them in `unchecked`): check them in the target database.
 
 No cycles: a value cannot depend on itself through any chain of refs or paths.
 
