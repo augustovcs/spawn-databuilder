@@ -1,0 +1,1 @@
+Constraint: write a generator script that uses the Faker library and run it with: FAKER_PYTHON

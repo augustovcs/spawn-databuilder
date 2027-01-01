@@ -1,0 +1,1 @@
+Constraint: write your own generator script and run it with python. Use only the Python standard library.

@@ -1,0 +1,18 @@
+Build a synthetic dataset for testing an e-commerce system. Write the files into ./out inside the current directory.
+
+Tables and exact field names:
+- customers: id, name, email, signup_date
+- orders: id, customer_id, placed_at, status, total_cents
+- refunds: id, order_id, amount_cents, created_at
+
+Requirements:
+1. Exactly 200 customers and 1000 orders. About 10% of the orders have one refund.
+2. Every customer_id and order_id must reference an existing row.
+3. ids are integers starting at 1. Emails are unique and end with @example.com.
+4. signup_date is within 2025. placed_at is after the customer's signup_date and at most 90 days later.
+5. status is one of: new, paid, shipped. total_cents is an integer from 500 to 50000.
+6. refunds.amount_cents is never greater than the order's total_cents. created_at is after the order's placed_at.
+7. Dates are ISO 8601 strings. The result must be reproducible with seed 123.
+8. One file per table, named customers, orders, refunds (.jsonl or .csv).
+
+Work on your own without asking questions. When done, reply in at most 8 lines: what you delivered and how to regenerate it.

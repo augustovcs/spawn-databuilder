@@ -1,0 +1,1 @@
+You must use the Spawn plugin. First invoke the Skill tool with "spawn-databuilder:serve-data". Then invoke "spawn-databuilder:design-spec", "spawn-databuilder:generate-data" and "spawn-databuilder:validate-data", in that order, and follow each one. The data must come from the Spawn service, not from you or from a script.

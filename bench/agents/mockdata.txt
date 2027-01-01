@@ -1,0 +1,2 @@
+Constraint: use the mockdata tool. Read MOCKDATA_README.md in the current directory, write a schema file here, and run it with: bash mockdata.sh generate <schema.yaml> -o out -f csv
+If mockdata cannot express a requirement, do not patch the output by other means; say so in your reply.
