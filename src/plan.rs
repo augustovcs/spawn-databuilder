@@ -25,6 +25,7 @@ pub struct TableEstimate {
 
 /// Expected rows and JSONL bytes per table, from an evenly spread sample. Exact for small tables.
 pub fn estimate(e: &Engine) -> Vec<TableEstimate> {
+    e.prepare(&out::order(e));
     (0..e.spec.tables.len())
         .map(|t| {
             let slots = e.slots[t];

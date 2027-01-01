@@ -60,22 +60,26 @@ A **path** is a field of the row (`amount`) or follows refs (`price.unit_amount`
 | `map` | `from`, `values`, `default` | translates a value, e.g. invoice status to payment status |
 | `calc` | `op`, `args` | add, sub, mul, min, max over numbers and paths |
 | `share` | `of`, `min`, `max` | fraction of a parent value; siblings never sum above it |
-| `list` | `of`, `min`, `max` | array; `of` is a type object such as `{"type": "ref", "table": "products"}` |
+| `list` | `of`, `min`, `max` | array; `of` is a type object such as `{"type": "ref", "table": "tags"}` |
+| `last_name` | | a surname from the built-in list |
+| `int`, `float` + `by` | `by: {"on": path, "cases": {value: [min, max]}}` | the range follows a category: a sensor kind, a job, an exam |
+| `text` + `by` | `by: path` | uses the bank `"<bank>:<value>"` (`"first:BR"`, `"unit:humidity"`), else `<bank>` |
 
 ## Rules across rows and tables
 
 | type | fields | what it does |
 |---|---|---|
-| `sum` | `table`, `by`, `field`, `where` | adds `field` over the rows of `table` whose ref `by` points at this row (salesperson totals, order subtotal) |
+| `sum` | `table`, `by`, `field`, `where` | adds `field` over the rows of `table` whose ref `by` points at this row (a ward's beds, a sensor's readings, an order's lines) |
 | `count` | `table`, `by`, `where` | how many such rows |
 | `lookup` | `table`, `match`, `latest`, `take` | `take` of a row of `table` where its fields equal values of this row: `{"match": {"tocurrencycode": "currency"}, "latest": {"by": "ratedate", "until": "orderdate"}, "take": "id"}`. Without `latest`, a random matching row |
 | `switch` | `on`, `cases`, `default` | a different path per value of `on`. With three hidden refs it mirrors several source tables into one history table |
 | `template` | `format` | text from values: `"SO{salesorderid:08}"`, `"{firstname|slug}.{lastname|slug}@example.com"`, XML or JSON documents, links. Modifiers `lower`, `upper`, `slug`, `xml`, pad width. No literal braces |
 | `ref` + `above` | `above` | the row picked comes after the one another ref field picked: bill of materials with no cycles and no self pairs |
 | `ref` + `earlier` | `earlier: true` | ref to the same table, an earlier row or null: hierarchies |
+| `rollup` | `field`, and `parent` or `edges` | this row's `field` plus everything under it: `parent` = an `earlier` self ref (folder sizes, headcount); `edges` = `{"table", "from", "to", "times"}` where `to` is `above` `from` (recipes, assemblies, credits of prerequisites) |
 | `tree_path` | `parent` | `/1/5/9/` from the root to this row, following an `earlier` ref |
 
-A history table that mirrors one source is a `per` child of it (`min` 1, `max` 1) with `copy` fields. `calc` also has `div`. `/validate` does not recompute `sum`, `count`, `lookup`, `switch`, `template` or `tree_path` (it lists them in `unchecked`): check them in the target database.
+A history table that mirrors one source is a `per` child of it (`min` 1, `max` 1) with `copy` fields. `calc` also has `div`. `/validate` does not recompute `sum`, `count`, `rollup`, `lookup`, `switch`, `template` or `tree_path`, and accepts any declared range for `by` (it lists them in `unchecked`): check them in the target database.
 
 No cycles: a value cannot depend on itself through any chain of refs or paths.
 

@@ -77,6 +77,23 @@ pub struct Per {
 
 #[derive(Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
+pub struct RangeBy {
+    pub on: String,
+    pub cases: BTreeMap<String, [f64; 2]>,
+}
+
+#[derive(Deserialize, Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct Edges {
+    pub table: String,
+    pub from: String,
+    pub to: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub times: Option<String>,
+}
+
+#[derive(Deserialize, Serialize, Clone)]
+#[serde(deny_unknown_fields)]
 pub struct PerBy {
     pub field: String,
     pub cases: BTreeMap<String, [u64; 2]>,
@@ -159,6 +176,9 @@ pub enum Kind {
         max: i64,
         #[serde(default)]
         dist: Dist,
+        /// Another [min, max] depending on a value of this row or a parent.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<RangeBy>,
     },
     Float {
         min: f64,
@@ -167,6 +187,8 @@ pub enum Kind {
         decimals: u32,
         #[serde(default)]
         dist: Dist,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<RangeBy>,
     },
     Bool {
         #[serde(default = "half")]
@@ -178,6 +200,7 @@ pub enum Kind {
         weights: Vec<f64>,
     },
     FirstName,
+    LastName,
     FullName,
     Email,
     Phone,
@@ -192,6 +215,9 @@ pub enum Kind {
         min: u64,
         #[serde(default = "one")]
         max: u64,
+        /// A path whose value picks the bank "<bank>:<value>", falling back to "<bank>".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<String>,
     },
     Timestamp {
         start: String,
@@ -260,6 +286,15 @@ pub enum Kind {
     /// "/1/5/9/": the keys from the root down to this row, following a self ref.
     TreePath {
         parent: String,
+    },
+    /// This row's `field` plus the rollup of everything under it: children through a self ref
+    /// (`parent`), or the parts listed in an edge table (`edges`), optionally times a quantity.
+    Rollup {
+        field: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        parent: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        edges: Option<Edges>,
     },
     Copy {
         from: String,
@@ -421,8 +456,17 @@ impl Spec {
                 e.push(format!("{at}: path '{p}' not found"));
             }
         };
+        if let Kind::Int { by: Some(r), .. } | Kind::Float { by: Some(r), .. } = kind {
+            path(&r.on, e);
+            if r.cases.is_empty() || r.cases.values().any(|c| c[0] > c[1]) {
+                e.push(format!("{at}: by needs cases with [min, max], min <= max"));
+            }
+        }
+        if let Kind::Text { by: Some(on), .. } = kind {
+            path(on, e);
+        }
         match kind {
-            Kind::Int { min, max, dist } => {
+            Kind::Int { min, max, dist, .. } => {
                 if min > max || (*dist == Dist::Lognormal && *min <= 0) {
                     e.push(format!("{at}: needs min<=max (and min>0 for lognormal)"));
                 }
@@ -433,7 +477,7 @@ impl Spec {
                     e.push(format!("{at}: values must be non-empty and weights match them"));
                 }
             }
-            Kind::Text { bank, min, max } => {
+            Kind::Text { bank, min, max, .. } => {
                 if self.banks.get(bank).is_none_or(|b| b.is_empty()) || min > max || *max > 100 {
                     e.push(format!("{at}: bank '{bank}' missing/empty, or bad min/max"));
                 }
@@ -520,6 +564,31 @@ impl Spec {
                 on.values().for_each(|p| path(p, e));
                 if let Some(l) = latest {
                     path(&l.until, e);
+                }
+            }
+            Kind::Rollup { field, parent, edges } => {
+                let table = &self.tables[ti];
+                if table.field(field).is_none_or(|i| matches!(table.fields[i].kind, Kind::Rollup { .. })) {
+                    e.push(format!("{at}: rollup.field must be another field of this table"));
+                }
+                let to_self = |t: &Table, f: &str| t.field(f).is_some_and(|i| matches!(&t.fields[i].kind, Kind::Ref { table: x, .. } if *x == table.name));
+                match (parent, edges) {
+                    (Some(p), None) => {
+                        if !table.field(p).is_some_and(|i| matches!(&table.fields[i].kind, Kind::Ref { earlier: true, .. })) {
+                            e.push(format!("{at}: rollup.parent must be a ref with \"earlier\": true"));
+                        }
+                    }
+                    (None, Some(g)) => {
+                        let ok = self.table(&g.table).is_some_and(|t| {
+                            let c = &self.tables[t];
+                            let ordered = c.field(&g.to).is_some_and(|i| matches!(&c.fields[i].kind, Kind::Ref { above: Some(a), .. } if *a == g.from));
+                            to_self(c, &g.from) && to_self(c, &g.to) && ordered && g.times.as_ref().is_none_or(|q| c.field(q).is_some())
+                        });
+                        if !ok {
+                            e.push(format!("{at}: edges needs two refs to this table, `to` with \"above\": `from`, and an existing `times` field"));
+                        }
+                    }
+                    _ => e.push(format!("{at}: rollup takes exactly one of parent or edges")),
                 }
             }
             Kind::TreePath { parent } => {
@@ -635,6 +704,19 @@ impl Spec {
                 }
             }
             Kind::TreePath { parent } => add(parent, &mut out),
+            Kind::Int { by: Some(r), .. } | Kind::Float { by: Some(r), .. } => add(&r.on, &mut out),
+            Kind::Text { by: Some(on), .. } => add(on, &mut out),
+            Kind::Rollup { field, parent, edges } => {
+                add(field, &mut out);
+                if let Some(p) = parent {
+                    add(p, &mut out);
+                }
+                if let Some(g) = edges {
+                    let mut names = vec![g.from.as_str(), g.to.as_str()];
+                    names.extend(g.times.as_deref());
+                    of(&g.table, &names, &mut out);
+                }
+            }
             Kind::Ref { above: Some(a), .. } => add(a, &mut out),
             _ => {}
         }

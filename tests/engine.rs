@@ -302,3 +302,60 @@ fn rules_across_rows_and_tables_hold() {
     }
     let _ = fs::remove_dir_all(dir);
 }
+
+/// Same rule kinds outside commerce: sensors, a folder tree and recipes.
+#[test]
+fn ranges_vocabularies_and_rollups_work_in_any_domain() {
+    let spec = Spec::from_value(json!({"version": 1, "seed": 11,
+        "banks": {"unit": ["?"], "unit:temperature": ["celsius"], "unit:humidity": ["percent"]},
+        "tables": [
+        {"name": "readings", "rows": 500, "fields": [
+            {"name": "id", "type": "serial"},
+            {"name": "kind", "type": "choice", "values": ["temperature", "humidity"]},
+            {"name": "value", "type": "float", "min": 0.0, "max": 1.0, "by": {"on": "kind", "cases": {"temperature": [-10.0, 45.0], "humidity": [60.0, 99.0]}}},
+            {"name": "unit", "type": "text", "bank": "unit", "by": "kind"},
+            {"name": "operator", "type": "last_name"}
+        ]},
+        {"name": "folders", "rows": 300, "fields": [
+            {"name": "id", "type": "serial"},
+            {"name": "inside", "type": "ref", "table": "folders", "earlier": true},
+            {"name": "own_bytes", "type": "int", "min": 1, "max": 100},
+            {"name": "total_bytes", "type": "rollup", "field": "own_bytes", "parent": "inside"}
+        ]},
+        {"name": "items", "rows": 120, "fields": [
+            {"name": "id", "type": "serial"},
+            {"name": "own_grams", "type": "int", "min": 1, "max": 50},
+            {"name": "grams", "type": "rollup", "field": "own_grams", "edges": {"table": "parts", "from": "whole", "to": "part", "times": "qty"}}
+        ]},
+        {"name": "parts", "rows": 100, "fields": [
+            {"name": "id", "type": "serial"},
+            {"name": "whole", "type": "ref", "table": "items"},
+            {"name": "part", "type": "ref", "table": "items", "above": "whole"},
+            {"name": "qty", "type": "int", "min": 1, "max": 3}
+        ]}
+    ]}))
+    .unwrap();
+    let dir = std::env::temp_dir().join(format!("spawn-any-{}", std::process::id()));
+    generate(&Engine::new(spec.clone(), 1.0).unwrap(), &dir, &[Format::Jsonl, Format::Postgres], false).unwrap();
+    let read = |t: &str| -> Vec<Value> { fs::read_to_string(dir.join(format!("{t}.jsonl"))).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect() };
+    let n = |v: &Value| v.as_i64().unwrap_or(0);
+    for r in read("readings") {
+        let v = r["value"].as_f64().unwrap();
+        match r["kind"].as_str().unwrap() {
+            "temperature" => assert!((-10.0..=45.0).contains(&v) && r["unit"] == "celsius", "{r}"),
+            _ => assert!((60.0..=99.0).contains(&v) && r["unit"] == "percent", "{r}"),
+        }
+    }
+    let folders = read("folders");
+    for f in &folders {
+        let below: i64 = folders.iter().filter(|c| c["inside"] == f["id"]).map(|c| n(&c["total_bytes"])).sum();
+        assert_eq!(n(&f["total_bytes"]), n(&f["own_bytes"]) + below);
+    }
+    let (items, parts) = (read("items"), read("parts"));
+    for i in &items {
+        let below: i64 = parts.iter().filter(|p| p["whole"] == i["id"] && !p["part"].is_null()).map(|p| n(&p["qty"]) * n(&items[(n(&p["part"]) - 1) as usize]["grams"])).sum();
+        assert_eq!(n(&i["grams"]), n(&i["own_grams"]) + below, "item {}", i["id"]);
+    }
+    assert_eq!(validate(&spec, &dir).unwrap()["violations"], 0);
+    let _ = fs::remove_dir_all(dir);
+}

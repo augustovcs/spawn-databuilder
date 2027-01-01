@@ -1,7 +1,8 @@
 //! Every value is a pure function of (seed, table, slot, field). No state between rows,
 //! so generation is parallel, reproducible, and any parent value can be recomputed on demand.
 
-use crate::spec::{parse_time, Cond, Dist, Kind, Spec, Spike};
+use crate::spec::{parse_time, Cond, Dist, Edges, Kind, RangeBy, Spec, Spike};
+use rayon::prelude::*;
 use std::collections::HashMap;
 use serde_json::{Number, Value};
 use std::cell::RefCell;
@@ -158,7 +159,7 @@ impl Engine {
         let fields = |wanted: fn(&Kind) -> bool| {
             spec.tables.iter().enumerate().flat_map(move |(t, table)| table.fields.iter().enumerate().filter(move |(_, f)| wanted(&f.kind)).map(move |(f, _)| (t, f)))
         };
-        let totals = fields(|k| matches!(k, Kind::Sum { .. } | Kind::Count { .. })).map(|k| (k, OnceLock::new())).collect();
+        let totals = fields(|k| matches!(k, Kind::Sum { .. } | Kind::Count { .. } | Kind::Rollup { .. })).map(|k| (k, OnceLock::new())).collect();
         let indexes = fields(|k| matches!(k, Kind::Lookup { .. })).map(|k| (k, OnceLock::new())).collect();
         Ok(Engine { slots: slots.into_iter().map(Option::unwrap).collect(), spec, before, totals, indexes, id: ENGINES.fetch_add(1, Ordering::Relaxed) })
     }
@@ -238,6 +239,42 @@ impl Engine {
         }
     }
 
+    /// `f` over every row of a table, skipping the empty slots of `per` tables. Parallel only when
+    /// called from outside the thread pool: a rayon job inside get_or_init on a pool thread could deadlock.
+    fn scan<T: Send>(&self, t: usize, f: impl Fn(u64) -> Option<T> + Sync) -> Vec<T> {
+        let per = self.spec.tables[t].per.as_ref();
+        let (groups, cap) = per.map_or((self.slots[t], 1), |p| (self.slots[t] / p.cap(), p.cap()));
+        let keep = self.spec.tables[t].keep_if.is_some();
+        let of_group = |g: u64| {
+            let n = if per.is_some() { self.children(t, g) } else { 1 };
+            (0..n).map(move |k| g * cap + k).filter(|s| !keep || self.exists(t, *s)).filter_map(&f).collect::<Vec<T>>()
+        };
+        if rayon::current_thread_index().is_none() {
+            (0..groups as usize).into_par_iter().with_min_len(256).flat_map_iter(|g| of_group(g as u64)).collect()
+        } else {
+            (0..groups).flat_map(of_group).collect()
+        }
+    }
+
+    /// Builds the sums, rollups and lookup indexes up front, children before parents, so each one
+    /// uses every core. Call it from outside the thread pool.
+    pub fn prepare(&self, parents_first: &[usize]) {
+        for &t in parents_first.iter().rev() {
+            for (f, field) in self.spec.tables[t].fields.iter().enumerate() {
+                if matches!(field.kind, Kind::Sum { .. } | Kind::Count { .. } | Kind::Rollup { .. }) {
+                    self.totals(t, f);
+                }
+            }
+        }
+        for &t in parents_first {
+            for (f, field) in self.spec.tables[t].fields.iter().enumerate() {
+                if matches!(field.kind, Kind::Lookup { .. }) {
+                    self.index(t, f);
+                }
+            }
+        }
+    }
+
     /// Position of a row among the rows that exist, so serial keys have no gaps.
     fn ordinal(&self, t: usize, slot: u64) -> u64 {
         let table = &self.spec.tables[t];
@@ -306,51 +343,98 @@ impl Engine {
     }
 
     fn totals(&self, t: usize, f: usize) -> &Totals {
-        self.totals[&(t, f)].get_or_init(|| {
-            let (table, by, field, filter): (&str, &str, Option<&str>, &Option<Cond>) = match &self.spec.tables[t].fields[f].kind {
-                Kind::Sum { table, by, field, filter } => (table, by, Some(field), filter),
-                Kind::Count { table, by, filter } => (table, by, None, filter),
-                _ => unreachable!("only sum and count have totals"),
-            };
-            let child = self.spec.table(table).expect("checked");
-            let col = |n: &str| self.spec.tables[child].field(n).expect("checked");
-            let (by, field) = (col(by), field.map(col));
-            let mut totals = Totals { values: vec![0.0; self.slots[t] as usize], whole: true };
-            // sequential on purpose: a rayon job inside get_or_init could deadlock
-            for s in (0..self.slots[child]).filter(|s| self.exists(child, *s)) {
-                if filter.as_ref().is_some_and(|w| !w.values.contains(&self.value(child, s, col(&w.field)))) {
-                    continue;
-                }
-                let Some(parent) = self.target(child, s, by).filter(|_| !self.value(child, s, by).is_null()) else { continue };
-                totals.values[parent as usize] += match field {
-                    None => 1.0,
-                    Some(field) => {
-                        let v = self.value(child, s, field);
-                        totals.whole &= v.is_i64() || v.is_null();
-                        v.as_f64().unwrap_or(0.0)
-                    }
-                };
+        self.totals[&(t, f)].get_or_init(|| match &self.spec.tables[t].fields[f].kind {
+            Kind::Sum { table, by, field, filter } => self.group(t, table, by, Some(field), filter),
+            Kind::Count { table, by, filter } => self.group(t, table, by, None, filter),
+            Kind::Rollup { field, parent, edges } => self.rollup(t, field, parent.as_deref(), edges.as_ref()),
+            _ => unreachable!("only sum, count and rollup have totals"),
+        })
+    }
+
+    /// sum and count: one number per parent slot.
+    fn group(&self, t: usize, table: &str, by: &str, field: Option<&str>, filter: &Option<Cond>) -> Totals {
+        let child = self.spec.table(table).expect("checked");
+        let col = |n: &str| self.spec.tables[child].field(n).expect("checked");
+        let (by, field) = (col(by), field.map(col));
+        let rows = self.scan(child, |s| {
+            if filter.as_ref().is_some_and(|w| !w.values.contains(&self.value(child, s, col(&w.field)))) {
+                return None;
             }
-            totals
+            let parent = self.target(child, s, by).filter(|_| !self.value(child, s, by).is_null())?;
+            let v = field.map_or_else(|| Value::from(1), |f| self.value(child, s, f));
+            Some((parent, v.as_f64().unwrap_or(0.0), v.is_i64() || v.is_null()))
+        });
+        let mut totals = Totals { values: vec![0.0; self.slots[t] as usize], whole: true };
+        for (parent, x, whole) in rows {
+            totals.values[parent as usize] += x;
+            totals.whole &= whole;
+        }
+        totals
+    }
+
+    /// Each row's own value plus everything under it. A child always sits in a later slot than its
+    /// parent, so one pass from the last slot to the first is enough.
+    fn rollup(&self, t: usize, field: &str, parent: Option<&str>, edges: Option<&Edges>) -> Totals {
+        let col = self.spec.tables[t].field(field).expect("checked");
+        let own = self.scan(t, |s| {
+            let v = self.value(t, s, col);
+            Some((s, v.as_f64().unwrap_or(0.0), v.is_i64() || v.is_null()))
+        });
+        let mut totals = Totals { values: vec![0.0; self.slots[t] as usize], whole: true };
+        for &(s, x, whole) in &own {
+            totals.values[s as usize] = x;
+            totals.whole &= whole;
+        }
+        // (above, below, quantity)
+        let mut links: Vec<(u64, u64, f64)> = match (parent, edges) {
+            (Some(p), _) => {
+                let p = self.spec.tables[t].field(p).expect("checked");
+                self.scan(t, |s| self.target(t, s, p).map(|up| (up, s, 1.0)))
+            }
+            (None, Some(g)) => {
+                let e = self.spec.table(&g.table).expect("checked");
+                let at = |n: &str| self.spec.tables[e].field(n).expect("checked");
+                let (from, to, times) = (at(&g.from), at(&g.to), g.times.as_deref().map(at));
+                self.scan(e, |s| {
+                    let (up, down) = (self.target(e, s, from)?, self.target(e, s, to)?);
+                    let n = times.map_or(1.0, |q| self.value(e, s, q).as_f64().unwrap_or(0.0));
+                    Some((up, down, n))
+                })
+            }
+            _ => vec![],
+        };
+        links.sort_unstable_by_key(|l| std::cmp::Reverse(l.0));
+        for (up, down, n) in links {
+            totals.values[up as usize] += n * totals.values[down as usize];
+        }
+        totals
+    }
+
+    fn index(&self, t: usize, f: usize) -> &Index {
+        self.indexes[&(t, f)].get_or_init(|| {
+            let Kind::Lookup { table, on, latest, .. } = &self.spec.tables[t].fields[f].kind else { return Index::new() };
+            let target = self.spec.table(table).expect("checked");
+            let col = |n: &str| self.spec.tables[target].field(n).expect("checked");
+            let rows = self.scan(target, |s| {
+                let key: Vec<String> = on.keys().map(|k| plain(&self.value(target, s, col(k)))).collect();
+                let time = latest.as_ref().and_then(|l| num(&self.value(target, s, col(&l.by)))).unwrap_or(0.0) as i64;
+                Some((key.join("\u{1}"), (time, s)))
+            });
+            let mut index = Index::new();
+            for (key, row) in rows {
+                index.entry(key).or_default().push(row);
+            }
+            index.values_mut().for_each(|rows| rows.sort_unstable());
+            index
         })
     }
 
     fn lookup(&self, t: usize, slot: u64, f: usize, r: &mut Rng) -> Value {
         let Kind::Lookup { table, on, latest, take } = &self.spec.tables[t].fields[f].kind else { return Value::Null };
         let target = self.spec.table(table).expect("checked");
-        let col = |n: &str| self.spec.tables[target].field(n).expect("checked");
-        let index = self.indexes[&(t, f)].get_or_init(|| {
-            let mut index = Index::new();
-            for s in (0..self.slots[target]).filter(|s| self.exists(target, *s)) {
-                let key: Vec<String> = on.keys().map(|k| plain(&self.value(target, s, col(k)))).collect();
-                let time = latest.as_ref().and_then(|l| num(&self.value(target, s, col(&l.by)))).unwrap_or(0.0) as i64;
-                index.entry(key.join("\u{1}")).or_default().push((time, s));
-            }
-            index.values_mut().for_each(|rows| rows.sort_unstable());
-            index
-        });
+        let take = self.spec.tables[target].field(take).expect("checked");
         let key: Vec<String> = on.values().map(|p| plain(&self.path(t, slot, p))).collect();
-        let Some(rows) = index.get(&key.join("\u{1}")) else { return Value::Null };
+        let Some(rows) = self.index(t, f).get(&key.join("\u{1}")) else { return Value::Null };
         let pick = match latest {
             // the newest row not after `until`, or the oldest when all are later
             Some(l) => {
@@ -359,7 +443,7 @@ impl Engine {
             }
             None => rows[r.below(rows.len() as u64) as usize].1,
         };
-        self.value(target, pick, col(take))
+        self.value(target, pick, take)
     }
 
     /// An existing slot of table `p`. Probes forward past empty slots.
@@ -397,6 +481,10 @@ impl Engine {
         }
     }
 
+    fn range_of(&self, t: usize, slot: u64, by: &Option<RangeBy>, default: [f64; 2]) -> [f64; 2] {
+        by.as_ref().and_then(|b| b.cases.get(&plain(&self.path(t, slot, &b.on))).copied()).unwrap_or(default)
+    }
+
     fn make(&self, t: usize, slot: u64, f: usize, kind: &Kind, r: &mut Rng) -> Value {
         let br = self.spec.locale == "pt_BR";
         let (first, last) = names(br);
@@ -405,13 +493,17 @@ impl Engine {
             Kind::Id { prefix } => Value::String(format!("{prefix}{:016x}", mix(slot ^ Rng::new(&[self.spec.seed, t as u64]).u64()))),
             Kind::Serial => Value::from(self.ordinal(t, slot) + 1),
             Kind::Const { value } => value.clone(),
-            Kind::Int { min, max, dist } => Value::from(match dist {
-                Dist::Lognormal => ((*min as f64) * (*max as f64 / *min as f64).powf(r.shaped(*dist))).round() as i64,
-                Dist::Zipf => min + r.index((max - min) as u64 + 1, *dist) as i64,
-                Dist::Normal => min + r.index((max - min) as u64 + 1, *dist) as i64,
-                Dist::Uniform => r.range(*min, *max),
-            }),
-            Kind::Float { min, max, decimals, dist } => {
+            Kind::Int { min, max, dist, by } => {
+                let [lo, hi] = self.range_of(t, slot, by, [*min as f64, *max as f64]);
+                let (min, max) = (lo as i64, hi as i64);
+                Value::from(match dist {
+                    Dist::Lognormal if min > 0 => ((min as f64) * (max as f64 / min as f64).powf(r.shaped(*dist))).round() as i64,
+                    Dist::Zipf | Dist::Normal => min + r.index((max - min) as u64 + 1, *dist) as i64,
+                    _ => r.range(min, max),
+                })
+            }
+            Kind::Float { min, max, decimals, dist, by } => {
+                let [min, max] = self.range_of(t, slot, by, [*min, *max]);
                 let x = min + r.shaped(*dist) * (max - min);
                 let m = 10f64.powi(*decimals as i32);
                 float((x * m).round() / m)
@@ -430,6 +522,7 @@ impl Engine {
                 values[i].clone()
             }
             Kind::FirstName => Value::from(pick(r, first)),
+            Kind::LastName => Value::from(pick(r, last)),
             // a middle initial in some names, so a large table does not repeat itself
             Kind::FullName => {
                 let (a, z) = (pick(r, first), pick(r, last));
@@ -451,8 +544,9 @@ impl Engine {
                 '*' => char::from_digit(r.below(36) as u32, 36).unwrap(),
                 c => c,
             }).collect()),
-            Kind::Text { bank, min, max } => {
-                let b = &self.spec.banks[bank];
+            Kind::Text { bank, min, max, by } => {
+                let chosen = by.as_ref().and_then(|p| self.spec.banks.get(&format!("{bank}:{}", plain(&self.path(t, slot, p))))).filter(|b| !b.is_empty());
+                let b = chosen.unwrap_or_else(|| &self.spec.banks[bank]);
                 let n = r.range(*min as i64, *max as i64);
                 Value::String((0..n).map(|_| b[r.below(b.len() as u64) as usize].as_str()).collect::<Vec<_>>().join(" "))
             }
@@ -493,7 +587,7 @@ impl Engine {
                 Value::String(out)
             }
             Kind::Switch { on, cases, default } => cases.get(&plain(&self.path(t, slot, on))).map_or_else(|| default.clone(), |p| self.path(t, slot, p)),
-            Kind::Sum { .. } | Kind::Count { .. } => {
+            Kind::Sum { .. } | Kind::Count { .. } | Kind::Rollup { .. } => {
                 let totals = self.totals(t, f);
                 let x = totals.values[slot as usize];
                 if totals.whole { Value::from(x as i64) } else { float((x * 10_000.0).round() / 10_000.0) }

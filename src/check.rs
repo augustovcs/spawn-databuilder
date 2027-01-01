@@ -2,7 +2,7 @@
 //! engine, so a generator bug shows up here.
 
 use crate::engine::{as_time, calc, map_value};
-use crate::spec::{Kind, Spec};
+use crate::spec::{Kind, RangeBy, Spec};
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
@@ -10,6 +10,10 @@ use std::io::{BufRead, BufReader};
 use std::path::Path;
 
 static NULL: Value = Value::Null;
+
+fn widest(min: f64, max: f64, by: &Option<RangeBy>) -> (f64, f64) {
+    by.iter().flat_map(|b| b.cases.values()).fold((min, max), |(lo, hi), c| (lo.min(c[0]), hi.max(c[1])))
+}
 
 /// Reads field "a.b" from a nested row.
 pub fn get<'a>(row: &'a Value, name: &str) -> &'a Value {
@@ -209,8 +213,15 @@ pub fn validate(spec: &Spec, dir: &Path) -> Result<Value, String> {
                     continue;
                 }
                 let bad: Option<String> = match &f.kind {
-                    Kind::Int { min, max, .. } => (!v.as_i64().is_some_and(|x| x >= *min && x <= *max)).then(|| format!("{v} outside {min}..{max}")),
-                    Kind::Float { min, max, .. } => (!v.as_f64().is_some_and(|x| x >= *min - 0.01 && x <= *max + 0.01)).then(|| format!("{v} outside {min}..{max}")),
+                    // with `by`, any of the declared ranges is accepted
+                    Kind::Int { min, max, by, .. } => {
+                        let (lo, hi) = widest(*min as f64, *max as f64, by);
+                        (!v.as_i64().is_some_and(|x| x as f64 >= lo && x as f64 <= hi)).then(|| format!("{v} outside {lo}..{hi}"))
+                    }
+                    Kind::Float { min, max, by, .. } => {
+                        let (lo, hi) = widest(*min, *max, by);
+                        (!v.as_f64().is_some_and(|x| x >= lo - 0.01 && x <= hi + 0.01)).then(|| format!("{v} outside {lo}..{hi}"))
+                    }
                     Kind::Bool { .. } => (!v.is_boolean()).then(|| format!("{v} is not boolean")),
                     Kind::Choice { values, .. } => (!values.contains(v)).then(|| format!("{v} not in values")),
                     Kind::Const { value } => (v != value).then(|| format!("{v} != {value}")),
@@ -276,7 +287,7 @@ pub fn validate(spec: &Spec, dir: &Path) -> Result<Value, String> {
     let mut violations: Vec<_> = rep.violations.into_iter().collect();
     violations.sort();
     // rules this validator does not recompute: check them in the database or by hand
-    let unchecked: Vec<String> = spec.tables.iter().flat_map(|t| t.fields.iter().filter(|f| matches!(f.kind, Kind::Template { .. } | Kind::Switch { .. } | Kind::Sum { .. } | Kind::Count { .. } | Kind::Lookup { .. } | Kind::TreePath { .. })).map(move |f| format!("{}.{}", t.name, f.name))).collect();
+    let unchecked: Vec<String> = spec.tables.iter().flat_map(|t| t.fields.iter().filter(|f| matches!(f.kind, Kind::Template { .. } | Kind::Switch { .. } | Kind::Sum { .. } | Kind::Count { .. } | Kind::Lookup { .. } | Kind::TreePath { .. } | Kind::Rollup { .. })).map(move |f| format!("{}.{}", t.name, f.name))).collect();
     Ok(json!({
         "unchecked": unchecked,
         "ok": total == 0,

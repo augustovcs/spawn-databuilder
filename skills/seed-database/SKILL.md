@@ -18,7 +18,9 @@ docker exec -i <container> psql -U <user> -d <db> -q -v ON_ERROR_STOP=1 --single
 ```
 For a large volume, load a small sample first (`target_mb` of a few dozen), fix what the database rejects, empty the tables you filled, then generate the full size. Each generation opens an approval window: say how many to expect. Afterwards count the rows per table in the database.
 
-After loading, prove the cross-table rules with SQL, one query per rule that counts the rows breaking it (totals against their children, counters, looked-up values, history against its source, trees without cycles), and report each count. `/validate` does not recompute these.
+After loading, prove with SQL what `/validate` lists in `unchecked`, one query per rule that counts the rows breaking it (totals against their parts, counters, looked-up values, vocabularies and ranges that follow a category, history against its source, hierarchies without cycles), and report each count.
+
+Then check what the database itself derives: every view and materialized view that had sources must return rows (refresh materialized ones), and generated columns must not be empty. An empty view is a failure to fix or to report by name. Finally read a few rows of several related tables side by side and look for contradictions a person would notice.
 
 Without Docker:
 ```bash

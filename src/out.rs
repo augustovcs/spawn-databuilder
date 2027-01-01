@@ -181,6 +181,7 @@ fn column_type(e: &Engine, t: usize, f: usize) -> (&'static str, &'static str) {
             Kind::List { .. } => ("TEXT", "jsonb"),
             Kind::Switch { cases, .. } => cases.values().next().map_or(("TEXT", "text"), |p| path(p)),
             Kind::Count { .. } => ("INTEGER", "bigint"),
+            Kind::Rollup { field, .. } => path(field),
             Kind::Sum { table, field, .. } => {
                 let c = e.spec.table(table).expect("checked");
                 column_type(e, c, e.spec.tables[c].field(field).expect("checked"))
@@ -290,6 +291,7 @@ fn prepare_dir(dir: &Path) -> Result<(), String> {
 pub fn generate(e: &Engine, dir: &Path, formats: &[Format], data_only: bool) -> Result<Value, String> {
     prepare_dir(dir)?;
     let started = std::time::Instant::now();
+    e.prepare(&order(e));
     let io = |e: std::io::Error| e.to_string();
     let db = |e: rusqlite::Error| e.to_string();
     let has = |f| formats.contains(&f);
