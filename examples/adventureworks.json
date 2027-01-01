@@ -1,0 +1,3642 @@
+{
+ "version": 1,
+ "seed": 2014,
+ "banks": {
+  "words": [
+   "Road Frame",
+   "Road Wheel",
+   "Road Saddle",
+   "Road Helmet",
+   "Road Jersey",
+   "Road Pedal",
+   "Road Chain",
+   "Road Brake",
+   "Mountain Frame",
+   "Mountain Wheel",
+   "Mountain Saddle",
+   "Mountain Helmet",
+   "Mountain Jersey",
+   "Mountain Pedal",
+   "Mountain Chain",
+   "Mountain Brake",
+   "Touring Frame",
+   "Touring Wheel",
+   "Touring Saddle",
+   "Touring Helmet",
+   "Touring Jersey",
+   "Touring Pedal",
+   "Touring Chain",
+   "Touring Brake",
+   "Sport Frame",
+   "Sport Wheel",
+   "Sport Saddle",
+   "Sport Helmet",
+   "Sport Jersey",
+   "Sport Pedal",
+   "Sport Chain",
+   "Sport Brake",
+   "Classic Frame",
+   "Classic Wheel",
+   "Classic Saddle",
+   "Classic Helmet",
+   "Classic Jersey",
+   "Classic Pedal",
+   "Classic Chain",
+   "Classic Brake",
+   "Urban Frame",
+   "Urban Wheel",
+   "Urban Saddle",
+   "Urban Helmet",
+   "Urban Jersey",
+   "Urban Pedal",
+   "Urban Chain",
+   "Urban Brake",
+   "Trail Frame",
+   "Trail Wheel",
+   "Trail Saddle",
+   "Trail Helmet",
+   "Trail Jersey",
+   "Trail Pedal",
+   "Trail Chain",
+   "Trail Brake",
+   "Racing Frame",
+   "Racing Wheel",
+   "Racing Saddle",
+   "Racing Helmet",
+   "Racing Jersey",
+   "Racing Pedal",
+   "Racing Chain",
+   "Racing Brake"
+  ],
+  "sentences": [
+   "Durable aluminium part that holds up on rough terrain.",
+   "Durable aluminium part that keeps weight low on climbs.",
+   "Durable aluminium part that fits most frame sizes.",
+   "Durable aluminium part that is easy to service.",
+   "Durable aluminium part that improves rider comfort.",
+   "Lightweight component that holds up on rough terrain.",
+   "Lightweight component that keeps weight low on climbs.",
+   "Lightweight component that fits most frame sizes.",
+   "Lightweight component that is easy to service.",
+   "Lightweight component that improves rider comfort.",
+   "Reliable assembly that holds up on rough terrain.",
+   "Reliable assembly that keeps weight low on climbs.",
+   "Reliable assembly that fits most frame sizes.",
+   "Reliable assembly that is easy to service.",
+   "Reliable assembly that improves rider comfort.",
+   "All-season accessory that holds up on rough terrain.",
+   "All-season accessory that keeps weight low on climbs.",
+   "All-season accessory that fits most frame sizes.",
+   "All-season accessory that is easy to service.",
+   "All-season accessory that improves rider comfort.",
+   "Precision-machined piece that holds up on rough terrain.",
+   "Precision-machined piece that keeps weight low on climbs.",
+   "Precision-machined piece that fits most frame sizes.",
+   "Precision-machined piece that is easy to service.",
+   "Precision-machined piece that improves rider comfort."
+  ],
+  "titles": [
+   "Production Technician",
+   "Design Engineer",
+   "Marketing Specialist",
+   "Sales Representative",
+   "Buyer",
+   "Stocker",
+   "Quality Inspector",
+   "Control Specialist",
+   "Accountant",
+   "Manager"
+  ]
+ },
+ "tables": [
+  {
+   "name": "businessentity",
+   "fields": [
+    {
+     "name": "businessentityid",
+     "type": "serial"
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "person",
+    "checks": 0
+   },
+   "rows": 243091
+  },
+  {
+   "name": "person",
+   "fields": [
+    {
+     "name": "businessentityid",
+     "type": "serial"
+    },
+    {
+     "name": "persontype",
+     "type": "choice",
+     "values": [
+      "SC",
+      "VC",
+      "IN",
+      "EM",
+      "SP",
+      "GC"
+     ]
+    },
+    {
+     "name": "namestyle",
+     "type": "bool",
+     "p": 0.5
+    },
+    {
+     "name": "title",
+     "type": "pattern",
+     "pattern": "????????",
+     "null_rate": 0.15
+    },
+    {
+     "name": "firstname",
+     "type": "first_name"
+    },
+    {
+     "name": "middlename",
+     "type": "first_name",
+     "null_rate": 0.15
+    },
+    {
+     "name": "lastname",
+     "type": "first_name"
+    },
+    {
+     "name": "suffix",
+     "type": "pattern",
+     "pattern": "??-#######",
+     "null_rate": 0.15
+    },
+    {
+     "name": "emailpromotion",
+     "type": "int",
+     "min": 0,
+     "max": 2
+    },
+    {
+     "name": "additionalcontactinfo",
+     "type": "const",
+     "value": null
+    },
+    {
+     "name": "demographics",
+     "type": "const",
+     "value": null
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "person",
+    "checks": 2
+   },
+   "rows": 233672
+  },
+  {
+   "name": "stateprovince",
+   "fields": [
+    {
+     "name": "stateprovinceid",
+     "type": "serial"
+    },
+    {
+     "name": "stateprovincecode",
+     "type": "pattern",
+     "pattern": "???"
+    },
+    {
+     "name": "countryregioncode",
+     "type": "ref",
+     "table": "countryregion"
+    },
+    {
+     "name": "isonlystateprovinceflag",
+     "type": "bool",
+     "p": 0.5
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "territoryid",
+     "type": "ref",
+     "table": "salesterritory"
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "person",
+    "checks": 0
+   },
+   "rows": 181
+  },
+  {
+   "name": "address",
+   "fields": [
+    {
+     "name": "addressid",
+     "type": "serial"
+    },
+    {
+     "name": "addressline1",
+     "type": "text",
+     "bank": "sentences"
+    },
+    {
+     "name": "addressline2",
+     "type": "text",
+     "bank": "sentences",
+     "null_rate": 0.15
+    },
+    {
+     "name": "city",
+     "type": "pattern",
+     "pattern": "??-########"
+    },
+    {
+     "name": "stateprovinceid",
+     "type": "ref",
+     "table": "stateprovince"
+    },
+    {
+     "name": "postalcode",
+     "type": "pattern",
+     "pattern": "??-########"
+    },
+    {
+     "name": "spatiallocation",
+     "type": "const",
+     "value": null
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "person",
+    "checks": 0
+   },
+   "rows": 229484
+  },
+  {
+   "name": "addresstype",
+   "fields": [
+    {
+     "name": "addresstypeid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "person",
+    "checks": 0
+   },
+   "rows": 6
+  },
+  {
+   "name": "businessentityaddress",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "businessentityid",
+     "type": "ref",
+     "table": "businessentity"
+    },
+    {
+     "name": "addressid",
+     "type": "ref",
+     "table": "address"
+    },
+    {
+     "name": "addresstypeid",
+     "type": "ref",
+     "table": "addresstype"
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "person",
+    "checks": 0
+   },
+   "per": {
+    "ref": "businessentityid",
+    "min": 1,
+    "max": 1,
+    "p": 0.944
+   }
+  },
+  {
+   "name": "contacttype",
+   "fields": [
+    {
+     "name": "contacttypeid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "person",
+    "checks": 0
+   },
+   "rows": 20
+  },
+  {
+   "name": "businessentitycontact",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "businessentityid",
+     "type": "ref",
+     "table": "businessentity"
+    },
+    {
+     "name": "personid",
+     "type": "ref",
+     "table": "person"
+    },
+    {
+     "name": "contacttypeid",
+     "type": "ref",
+     "table": "contacttype"
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "person",
+    "checks": 0
+   },
+   "per": {
+    "ref": "businessentityid",
+    "min": 1,
+    "max": 1,
+    "p": 0.05
+   }
+  },
+  {
+   "name": "emailaddress",
+   "fields": [
+    {
+     "name": "businessentityid",
+     "type": "ref",
+     "table": "person"
+    },
+    {
+     "name": "emailaddressid",
+     "type": "serial"
+    },
+    {
+     "name": "emailaddress",
+     "type": "email",
+     "null_rate": 0.15
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "person",
+    "checks": 0
+   },
+   "rows": 233672
+  },
+  {
+   "name": "password",
+   "fields": [
+    {
+     "name": "businessentityid",
+     "type": "serial"
+    },
+    {
+     "name": "passwordhash",
+     "type": "text",
+     "bank": "sentences"
+    },
+    {
+     "name": "passwordsalt",
+     "type": "pattern",
+     "pattern": "??-#######"
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "person",
+    "checks": 0
+   },
+   "rows": 233672
+  },
+  {
+   "name": "phonenumbertype",
+   "fields": [
+    {
+     "name": "phonenumbertypeid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "person",
+    "checks": 0
+   },
+   "rows": 3
+  },
+  {
+   "name": "personphone",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "businessentityid",
+     "type": "ref",
+     "table": "person"
+    },
+    {
+     "name": "phonenumber",
+     "type": "phone"
+    },
+    {
+     "name": "phonenumbertypeid",
+     "type": "ref",
+     "table": "phonenumbertype"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "person",
+    "checks": 0
+   },
+   "per": {
+    "ref": "businessentityid",
+    "min": 1,
+    "max": 1,
+    "p": 1.0
+   }
+  },
+  {
+   "name": "countryregion",
+   "fields": [
+    {
+     "name": "countryregioncode",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "person",
+    "checks": 0
+   },
+   "rows": 238
+  },
+  {
+   "name": "department",
+   "fields": [
+    {
+     "name": "departmentid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "groupname",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "humanresources",
+    "checks": 0
+   },
+   "rows": 16
+  },
+  {
+   "name": "employee",
+   "fields": [
+    {
+     "name": "businessentityid",
+     "type": "serial"
+    },
+    {
+     "name": "nationalidnumber",
+     "type": "pattern",
+     "pattern": "??-########"
+    },
+    {
+     "name": "loginid",
+     "type": "text",
+     "bank": "sentences"
+    },
+    {
+     "name": "jobtitle",
+     "type": "text",
+     "bank": "titles"
+    },
+    {
+     "name": "birthdate",
+     "type": "timestamp",
+     "start": "1950-01-01",
+     "end": "1995-12-31",
+     "iso": true
+    },
+    {
+     "name": "maritalstatus",
+     "type": "choice",
+     "values": [
+      "M",
+      "S"
+     ]
+    },
+    {
+     "name": "gender",
+     "type": "choice",
+     "values": [
+      "M",
+      "F"
+     ]
+    },
+    {
+     "name": "hiredate",
+     "type": "timestamp",
+     "start": "2006-07-01",
+     "end": "2013-12-31",
+     "iso": true
+    },
+    {
+     "name": "salariedflag",
+     "type": "bool",
+     "p": 0.5
+    },
+    {
+     "name": "vacationhours",
+     "type": "int",
+     "min": -40,
+     "max": 240
+    },
+    {
+     "name": "sickleavehours",
+     "type": "int",
+     "min": 0,
+     "max": 120
+    },
+    {
+     "name": "currentflag",
+     "type": "bool",
+     "p": 0.5
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "organizationnode",
+     "type": "pattern",
+     "pattern": "??-########"
+    }
+   ],
+   "source": {
+    "schema": "humanresources",
+    "checks": 6
+   },
+   "rows": 290
+  },
+  {
+   "name": "employeedepartmenthistory",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "businessentityid",
+     "type": "ref",
+     "table": "employee"
+    },
+    {
+     "name": "departmentid",
+     "type": "ref",
+     "table": "department"
+    },
+    {
+     "name": "shiftid",
+     "type": "ref",
+     "table": "shift"
+    },
+    {
+     "name": "startdate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "enddate",
+     "type": "after",
+     "from": "startdate",
+     "min_secs": 86400,
+     "max_secs": 2592000,
+     "null_rate": 0.15
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "humanresources",
+    "checks": 1
+   },
+   "rows": 296
+  },
+  {
+   "name": "employeepayhistory",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "businessentityid",
+     "type": "ref",
+     "table": "employee"
+    },
+    {
+     "name": "ratechangedate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "rate",
+     "type": "float",
+     "min": 6.5,
+     "max": 200.0,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "payfrequency",
+     "type": "choice",
+     "values": [
+      1,
+      2
+     ]
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "humanresources",
+    "checks": 2
+   },
+   "rows": 316
+  },
+  {
+   "name": "jobcandidate",
+   "fields": [
+    {
+     "name": "jobcandidateid",
+     "type": "serial"
+    },
+    {
+     "name": "businessentityid",
+     "type": "ref",
+     "table": "employee",
+     "null_rate": 0.15
+    },
+    {
+     "name": "resume",
+     "type": "const",
+     "value": null
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "humanresources",
+    "checks": 0
+   },
+   "rows": 13
+  },
+  {
+   "name": "shift",
+   "fields": [
+    {
+     "name": "shiftid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "starttime",
+     "type": "pattern",
+     "pattern": "0#:00:00"
+    },
+    {
+     "name": "endtime",
+     "type": "pattern",
+     "pattern": "0#:00:00"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "humanresources",
+    "checks": 0
+   },
+   "rows": 3
+  },
+  {
+   "name": "billofmaterials",
+   "fields": [
+    {
+     "name": "billofmaterialsid",
+     "type": "serial"
+    },
+    {
+     "name": "productassemblyid",
+     "type": "ref",
+     "table": "product"
+    },
+    {
+     "name": "componentid",
+     "type": "ref",
+     "table": "product"
+    },
+    {
+     "name": "startdate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "enddate",
+     "type": "after",
+     "from": "startdate",
+     "min_secs": 86400,
+     "max_secs": 2592000,
+     "null_rate": 0.15
+    },
+    {
+     "name": "unitmeasurecode",
+     "type": "ref",
+     "table": "unitmeasure"
+    },
+    {
+     "name": "bomlevel",
+     "type": "int",
+     "min": 1,
+     "max": 4
+    },
+    {
+     "name": "perassemblyqty",
+     "type": "float",
+     "min": 1.0,
+     "max": 40.0,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 4
+   },
+   "rows": 31344
+  },
+  {
+   "name": "culture",
+   "fields": [
+    {
+     "name": "cultureid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 0
+   },
+   "rows": 8
+  },
+  {
+   "name": "document",
+   "fields": [
+    {
+     "name": "title",
+     "type": "pattern",
+     "pattern": "??-########"
+    },
+    {
+     "name": "owner",
+     "type": "ref",
+     "table": "employee"
+    },
+    {
+     "name": "folderflag",
+     "type": "bool",
+     "p": 0.5
+    },
+    {
+     "name": "filename",
+     "type": "text",
+     "bank": "sentences"
+    },
+    {
+     "name": "fileextension",
+     "type": "pattern",
+     "pattern": "????????",
+     "null_rate": 0.15
+    },
+    {
+     "name": "revision",
+     "type": "pattern",
+     "pattern": "?????"
+    },
+    {
+     "name": "changenumber",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "status",
+     "type": "int",
+     "min": 1,
+     "max": 3
+    },
+    {
+     "name": "documentsummary",
+     "type": "pattern",
+     "pattern": "??-########",
+     "null_rate": 0.15
+    },
+    {
+     "name": "document",
+     "type": "const",
+     "value": null
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "documentnode",
+     "type": "serial"
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 1
+   },
+   "rows": 13
+  },
+  {
+   "name": "productcategory",
+   "fields": [
+    {
+     "name": "productcategoryid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 0
+   },
+   "rows": 4
+  },
+  {
+   "name": "productsubcategory",
+   "fields": [
+    {
+     "name": "productsubcategoryid",
+     "type": "serial"
+    },
+    {
+     "name": "productcategoryid",
+     "type": "ref",
+     "table": "productcategory"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 0
+   },
+   "rows": 37
+  },
+  {
+   "name": "productmodel",
+   "fields": [
+    {
+     "name": "productmodelid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "catalogdescription",
+     "type": "const",
+     "value": null
+    },
+    {
+     "name": "instructions",
+     "type": "const",
+     "value": null
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 0
+   },
+   "rows": 128
+  },
+  {
+   "name": "product",
+   "fields": [
+    {
+     "name": "productid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "productnumber",
+     "type": "pattern",
+     "pattern": "??-########"
+    },
+    {
+     "name": "makeflag",
+     "type": "bool",
+     "p": 0.5
+    },
+    {
+     "name": "finishedgoodsflag",
+     "type": "bool",
+     "p": 0.5
+    },
+    {
+     "name": "color",
+     "type": "pattern",
+     "pattern": "??-########",
+     "null_rate": 0.15
+    },
+    {
+     "name": "safetystocklevel",
+     "type": "int",
+     "min": 1,
+     "max": 1000
+    },
+    {
+     "name": "reorderpoint",
+     "type": "int",
+     "min": 1,
+     "max": 750
+    },
+    {
+     "name": "standardcost",
+     "type": "float",
+     "min": 0,
+     "max": 2200,
+     "decimals": 2
+    },
+    {
+     "name": "listprice",
+     "type": "float",
+     "min": 0,
+     "max": 3600,
+     "decimals": 2
+    },
+    {
+     "name": "size",
+     "type": "pattern",
+     "pattern": "?????",
+     "null_rate": 0.15
+    },
+    {
+     "name": "sizeunitmeasurecode",
+     "type": "ref",
+     "table": "unitmeasure",
+     "null_rate": 0.15
+    },
+    {
+     "name": "weightunitmeasurecode",
+     "type": "ref",
+     "table": "unitmeasure",
+     "null_rate": 0.15
+    },
+    {
+     "name": "weight",
+     "type": "float",
+     "min": 2.1,
+     "max": 1050,
+     "decimals": 2,
+     "dist": "lognormal",
+     "null_rate": 0.15
+    },
+    {
+     "name": "daystomanufacture",
+     "type": "int",
+     "min": 0,
+     "max": 4
+    },
+    {
+     "name": "productline",
+     "type": "choice",
+     "values": [
+      "S",
+      "T",
+      "M",
+      "R"
+     ],
+     "null_rate": 0.15
+    },
+    {
+     "name": "class",
+     "type": "choice",
+     "values": [
+      "L",
+      "M",
+      "H"
+     ],
+     "null_rate": 0.15
+    },
+    {
+     "name": "style",
+     "type": "choice",
+     "values": [
+      "W",
+      "M",
+      "U"
+     ],
+     "null_rate": 0.15
+    },
+    {
+     "name": "productsubcategoryid",
+     "type": "ref",
+     "table": "productsubcategory",
+     "null_rate": 0.15
+    },
+    {
+     "name": "productmodelid",
+     "type": "ref",
+     "table": "productmodel",
+     "null_rate": 0.15
+    },
+    {
+     "name": "sellstartdate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "sellenddate",
+     "type": "after",
+     "from": "sellstartdate",
+     "min_secs": 86400,
+     "max_secs": 60480000,
+     "null_rate": 0.15
+    },
+    {
+     "name": "discontinueddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true,
+     "null_rate": 0.15
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 10
+   },
+   "rows": 504
+  },
+  {
+   "name": "productcosthistory",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "productid",
+     "type": "ref",
+     "table": "product"
+    },
+    {
+     "name": "startdate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "enddate",
+     "type": "after",
+     "from": "startdate",
+     "min_secs": 86400,
+     "max_secs": 2592000,
+     "null_rate": 0.15
+    },
+    {
+     "name": "standardcost",
+     "type": "float",
+     "min": 0,
+     "max": 2200,
+     "decimals": 2
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 2
+   },
+   "per": {
+    "ref": "productid",
+    "min": 1,
+    "max": 1,
+    "p": 0.784
+   }
+  },
+  {
+   "name": "productdescription",
+   "fields": [
+    {
+     "name": "productdescriptionid",
+     "type": "serial"
+    },
+    {
+     "name": "description",
+     "type": "text",
+     "bank": "sentences"
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 0
+   },
+   "rows": 762
+  },
+  {
+   "name": "productdocument",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "productid",
+     "type": "ref",
+     "table": "product"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "documentnode",
+     "type": "ref",
+     "table": "document"
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 0
+   },
+   "per": {
+    "ref": "productid",
+    "min": 1,
+    "max": 1,
+    "p": 0.063
+   }
+  },
+  {
+   "name": "location",
+   "fields": [
+    {
+     "name": "locationid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "costrate",
+     "type": "float",
+     "min": 0,
+     "max": 25,
+     "decimals": 2
+    },
+    {
+     "name": "availability",
+     "type": "float",
+     "min": 0,
+     "max": 120,
+     "decimals": 2
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 2
+   },
+   "rows": 14
+  },
+  {
+   "name": "productinventory",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "productid",
+     "type": "ref",
+     "table": "product"
+    },
+    {
+     "name": "locationid",
+     "type": "ref",
+     "table": "location"
+    },
+    {
+     "name": "shelf",
+     "type": "pattern",
+     "pattern": "??-#######"
+    },
+    {
+     "name": "bin",
+     "type": "int",
+     "min": 0,
+     "max": 100
+    },
+    {
+     "name": "quantity",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 1
+   },
+   "rows": 12507
+  },
+  {
+   "name": "productlistpricehistory",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "productid",
+     "type": "ref",
+     "table": "product"
+    },
+    {
+     "name": "startdate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "enddate",
+     "type": "after",
+     "from": "startdate",
+     "min_secs": 86400,
+     "max_secs": 2592000,
+     "null_rate": 0.15
+    },
+    {
+     "name": "listprice",
+     "type": "float",
+     "min": 1,
+     "max": 3600,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 2
+   },
+   "per": {
+    "ref": "productid",
+    "min": 1,
+    "max": 1,
+    "p": 0.784
+   }
+  },
+  {
+   "name": "illustration",
+   "fields": [
+    {
+     "name": "illustrationid",
+     "type": "serial"
+    },
+    {
+     "name": "diagram",
+     "type": "const",
+     "value": null
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 0
+   },
+   "rows": 5
+  },
+  {
+   "name": "productmodelillustration",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "productmodelid",
+     "type": "ref",
+     "table": "productmodel"
+    },
+    {
+     "name": "illustrationid",
+     "type": "ref",
+     "table": "illustration"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 0
+   },
+   "per": {
+    "ref": "productmodelid",
+    "min": 1,
+    "max": 1,
+    "p": 0.055
+   }
+  },
+  {
+   "name": "productmodelproductdescriptionculture",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "productmodelid",
+     "type": "ref",
+     "table": "productmodel"
+    },
+    {
+     "name": "productdescriptionid",
+     "type": "ref",
+     "table": "productdescription"
+    },
+    {
+     "name": "cultureid",
+     "type": "ref",
+     "table": "culture"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 0
+   },
+   "rows": 762
+  },
+  {
+   "name": "productphoto",
+   "fields": [
+    {
+     "name": "productphotoid",
+     "type": "serial"
+    },
+    {
+     "name": "thumbnailphoto",
+     "type": "const",
+     "value": null
+    },
+    {
+     "name": "thumbnailphotofilename",
+     "type": "pattern",
+     "pattern": "??-########",
+     "null_rate": 0.15
+    },
+    {
+     "name": "largephoto",
+     "type": "const",
+     "value": null
+    },
+    {
+     "name": "largephotofilename",
+     "type": "pattern",
+     "pattern": "??-########",
+     "null_rate": 0.15
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 0
+   },
+   "rows": 101
+  },
+  {
+   "name": "productproductphoto",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "productid",
+     "type": "ref",
+     "table": "product"
+    },
+    {
+     "name": "productphotoid",
+     "type": "ref",
+     "table": "productphoto"
+    },
+    {
+     "name": "primary",
+     "type": "bool",
+     "p": 0.5
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 0
+   },
+   "per": {
+    "ref": "productid",
+    "min": 1,
+    "max": 1,
+    "p": 1.0
+   }
+  },
+  {
+   "name": "productreview",
+   "fields": [
+    {
+     "name": "productreviewid",
+     "type": "serial"
+    },
+    {
+     "name": "productid",
+     "type": "ref",
+     "table": "product"
+    },
+    {
+     "name": "reviewername",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "reviewdate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "emailaddress",
+     "type": "email"
+    },
+    {
+     "name": "rating",
+     "type": "int",
+     "min": 1,
+     "max": 5
+    },
+    {
+     "name": "comments",
+     "type": "text",
+     "bank": "sentences",
+     "null_rate": 0.15
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 1
+   },
+   "rows": 4
+  },
+  {
+   "name": "scrapreason",
+   "fields": [
+    {
+     "name": "scrapreasonid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 0
+   },
+   "rows": 16
+  },
+  {
+   "name": "transactionhistory",
+   "fields": [
+    {
+     "name": "transactionid",
+     "type": "serial"
+    },
+    {
+     "name": "productid",
+     "type": "ref",
+     "table": "product"
+    },
+    {
+     "name": "referenceorderid",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "referenceorderlineid",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "transactiondate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "transactiontype",
+     "type": "choice",
+     "values": [
+      "W",
+      "S",
+      "P"
+     ]
+    },
+    {
+     "name": "quantity",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "actualcost",
+     "type": "float",
+     "min": 0,
+     "max": 1000,
+     "decimals": 2
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 1
+   },
+   "rows": 1327283
+  },
+  {
+   "name": "transactionhistoryarchive",
+   "fields": [
+    {
+     "name": "transactionid",
+     "type": "serial"
+    },
+    {
+     "name": "productid",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "referenceorderid",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "referenceorderlineid",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "transactiondate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "transactiontype",
+     "type": "choice",
+     "values": [
+      "W",
+      "S",
+      "P"
+     ]
+    },
+    {
+     "name": "quantity",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "actualcost",
+     "type": "float",
+     "min": 0,
+     "max": 1000,
+     "decimals": 2
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 1
+   },
+   "rows": 1044260
+  },
+  {
+   "name": "unitmeasure",
+   "fields": [
+    {
+     "name": "unitmeasurecode",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 0
+   },
+   "rows": 38
+  },
+  {
+   "name": "workorder",
+   "fields": [
+    {
+     "name": "workorderid",
+     "type": "serial"
+    },
+    {
+     "name": "productid",
+     "type": "ref",
+     "table": "product"
+    },
+    {
+     "name": "orderqty",
+     "type": "int",
+     "min": 1,
+     "max": 500
+    },
+    {
+     "name": "scrappedqty",
+     "type": "int",
+     "min": 0,
+     "max": 20
+    },
+    {
+     "name": "startdate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "enddate",
+     "type": "after",
+     "from": "startdate",
+     "min_secs": 86400,
+     "max_secs": 2592000,
+     "null_rate": 0.15
+    },
+    {
+     "name": "duedate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "scrapreasonid",
+     "type": "ref",
+     "table": "scrapreason",
+     "null_rate": 0.15
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 3
+   },
+   "rows": 849315
+  },
+  {
+   "name": "workorderrouting",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "workorderid",
+     "type": "ref",
+     "table": "workorder"
+    },
+    {
+     "name": "productid",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "operationsequence",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "locationid",
+     "type": "ref",
+     "table": "location"
+    },
+    {
+     "name": "scheduledstartdate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "scheduledenddate",
+     "type": "after",
+     "from": "scheduledstartdate",
+     "min_secs": 86400,
+     "max_secs": 2592000
+    },
+    {
+     "name": "actualstartdate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true,
+     "null_rate": 0.15
+    },
+    {
+     "name": "actualenddate",
+     "type": "after",
+     "from": "actualstartdate",
+     "min_secs": 86400,
+     "max_secs": 2592000,
+     "null_rate": 0.15
+    },
+    {
+     "name": "actualresourcehrs",
+     "type": "float",
+     "min": 0,
+     "max": 9,
+     "decimals": 2,
+     "null_rate": 0.15
+    },
+    {
+     "name": "plannedcost",
+     "type": "float",
+     "min": 1,
+     "max": 200,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "actualcost",
+     "type": "float",
+     "min": 1,
+     "max": 200,
+     "decimals": 2,
+     "dist": "lognormal",
+     "null_rate": 0.15
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "production",
+    "checks": 5
+   },
+   "per": {
+    "ref": "workorderid",
+    "min": 1,
+    "max": 3,
+    "p": 0.46
+   }
+  },
+  {
+   "name": "productvendor",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "productid",
+     "type": "ref",
+     "table": "product"
+    },
+    {
+     "name": "businessentityid",
+     "type": "ref",
+     "table": "vendor"
+    },
+    {
+     "name": "averageleadtime",
+     "type": "int",
+     "min": 1,
+     "max": 45
+    },
+    {
+     "name": "standardprice",
+     "type": "float",
+     "min": 1,
+     "max": 80,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "lastreceiptcost",
+     "type": "float",
+     "min": 1,
+     "max": 85,
+     "decimals": 2,
+     "dist": "lognormal",
+     "null_rate": 0.15
+    },
+    {
+     "name": "lastreceiptdate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true,
+     "null_rate": 0.15
+    },
+    {
+     "name": "minorderqty",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "maxorderqty",
+     "type": "int",
+     "min": 100,
+     "max": 5000
+    },
+    {
+     "name": "onorderqty",
+     "type": "int",
+     "min": 0,
+     "max": 1000,
+     "null_rate": 0.15
+    },
+    {
+     "name": "unitmeasurecode",
+     "type": "ref",
+     "table": "unitmeasure"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "purchasing",
+    "checks": 6
+   },
+   "per": {
+    "ref": "productid",
+    "min": 1,
+    "max": 1,
+    "p": 0.913
+   }
+  },
+  {
+   "name": "purchaseorderdetail",
+   "fields": [
+    {
+     "name": "purchaseorderid",
+     "type": "ref",
+     "table": "purchaseorderheader"
+    },
+    {
+     "name": "purchaseorderdetailid",
+     "type": "serial"
+    },
+    {
+     "name": "duedate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "orderqty",
+     "type": "int",
+     "min": 1,
+     "max": 500
+    },
+    {
+     "name": "productid",
+     "type": "ref",
+     "table": "product"
+    },
+    {
+     "name": "unitprice",
+     "type": "float",
+     "min": 0,
+     "max": 80,
+     "decimals": 2
+    },
+    {
+     "name": "receivedqty",
+     "type": "float",
+     "min": 0,
+     "max": 500,
+     "decimals": 2
+    },
+    {
+     "name": "rejectedqty",
+     "type": "float",
+     "min": 0,
+     "max": 20,
+     "decimals": 2
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "purchasing",
+    "checks": 4
+   },
+   "per": {
+    "ref": "purchaseorderid",
+    "min": 1,
+    "max": 4,
+    "p": 0.88
+   }
+  },
+  {
+   "name": "purchaseorderheader",
+   "fields": [
+    {
+     "name": "purchaseorderid",
+     "type": "serial"
+    },
+    {
+     "name": "revisionnumber",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "status",
+     "type": "int",
+     "min": 1,
+     "max": 4
+    },
+    {
+     "name": "employeeid",
+     "type": "ref",
+     "table": "employee"
+    },
+    {
+     "name": "vendorid",
+     "type": "ref",
+     "table": "vendor"
+    },
+    {
+     "name": "shipmethodid",
+     "type": "ref",
+     "table": "shipmethod"
+    },
+    {
+     "name": "orderdate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "shipdate",
+     "type": "after",
+     "from": "orderdate",
+     "min_secs": 86400,
+     "max_secs": 2592000,
+     "null_rate": 0.15
+    },
+    {
+     "name": "subtotal",
+     "type": "float",
+     "min": 40,
+     "max": 900000,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "taxamt",
+     "type": "float",
+     "min": 3,
+     "max": 72000,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "freight",
+     "type": "float",
+     "min": 1,
+     "max": 22000,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "purchasing",
+    "checks": 5
+   },
+   "rows": 46940
+  },
+  {
+   "name": "shipmethod",
+   "fields": [
+    {
+     "name": "shipmethodid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "shipbase",
+     "type": "float",
+     "min": 1,
+     "max": 30,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "shiprate",
+     "type": "float",
+     "min": 0.5,
+     "max": 3,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "purchasing",
+    "checks": 2
+   },
+   "rows": 5
+  },
+  {
+   "name": "vendor",
+   "fields": [
+    {
+     "name": "businessentityid",
+     "type": "serial"
+    },
+    {
+     "name": "accountnumber",
+     "type": "pattern",
+     "pattern": "??-########"
+    },
+    {
+     "name": "name",
+     "type": "company"
+    },
+    {
+     "name": "creditrating",
+     "type": "int",
+     "min": 1,
+     "max": 5
+    },
+    {
+     "name": "preferredvendorstatus",
+     "type": "bool",
+     "p": 0.5
+    },
+    {
+     "name": "activeflag",
+     "type": "bool",
+     "p": 0.5
+    },
+    {
+     "name": "purchasingwebserviceurl",
+     "type": "text",
+     "bank": "sentences",
+     "null_rate": 0.15
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "purchasing",
+    "checks": 1
+   },
+   "rows": 104
+  },
+  {
+   "name": "countryregioncurrency",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "countryregioncode",
+     "type": "ref",
+     "table": "countryregion"
+    },
+    {
+     "name": "currencycode",
+     "type": "ref",
+     "table": "currency"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 0
+   },
+   "per": {
+    "ref": "countryregioncode",
+    "min": 1,
+    "max": 1,
+    "p": 0.458
+   }
+  },
+  {
+   "name": "creditcard",
+   "fields": [
+    {
+     "name": "creditcardid",
+     "type": "serial"
+    },
+    {
+     "name": "cardtype",
+     "type": "pattern",
+     "pattern": "??-########"
+    },
+    {
+     "name": "cardnumber",
+     "type": "pattern",
+     "pattern": "??-########"
+    },
+    {
+     "name": "expmonth",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "expyear",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 0
+   },
+   "rows": 223681
+  },
+  {
+   "name": "currency",
+   "fields": [
+    {
+     "name": "currencycode",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 0
+   },
+   "rows": 105
+  },
+  {
+   "name": "currencyrate",
+   "fields": [
+    {
+     "name": "currencyrateid",
+     "type": "serial"
+    },
+    {
+     "name": "currencyratedate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "fromcurrencycode",
+     "type": "ref",
+     "table": "currency"
+    },
+    {
+     "name": "tocurrencycode",
+     "type": "ref",
+     "table": "currency"
+    },
+    {
+     "name": "averagerate",
+     "type": "float",
+     "min": 0,
+     "max": 1000,
+     "decimals": 2
+    },
+    {
+     "name": "endofdayrate",
+     "type": "float",
+     "min": 0,
+     "max": 1000,
+     "decimals": 2
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 0
+   },
+   "rows": 158324
+  },
+  {
+   "name": "customer",
+   "fields": [
+    {
+     "name": "customerid",
+     "type": "serial"
+    },
+    {
+     "name": "personid",
+     "type": "ref",
+     "table": "person",
+     "null_rate": 0.15
+    },
+    {
+     "name": "storeid",
+     "type": "ref",
+     "table": "store",
+     "null_rate": 0.15
+    },
+    {
+     "name": "territoryid",
+     "type": "ref",
+     "table": "salesterritory",
+     "null_rate": 0.15
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 0
+   },
+   "rows": 231894
+  },
+  {
+   "name": "personcreditcard",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "businessentityid",
+     "type": "ref",
+     "table": "person"
+    },
+    {
+     "name": "creditcardid",
+     "type": "ref",
+     "table": "creditcard"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 0
+   },
+   "per": {
+    "ref": "businessentityid",
+    "min": 1,
+    "max": 1,
+    "p": 0.957
+   }
+  },
+  {
+   "name": "salesorderdetail",
+   "fields": [
+    {
+     "name": "salesorderid",
+     "type": "ref",
+     "table": "salesorderheader"
+    },
+    {
+     "name": "salesorderdetailid",
+     "type": "serial"
+    },
+    {
+     "name": "carriertrackingnumber",
+     "type": "pattern",
+     "pattern": "??-########",
+     "null_rate": 0.15
+    },
+    {
+     "name": "orderqty",
+     "type": "int",
+     "min": 1,
+     "max": 44
+    },
+    {
+     "name": "productid",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "specialofferid",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "unitprice",
+     "type": "float",
+     "min": 1,
+     "max": 3578,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "unitpricediscount",
+     "type": "choice",
+     "values": [
+      0.0,
+      0.02,
+      0.05,
+      0.1
+     ],
+     "weights": [
+      94,
+      3,
+      2,
+      1
+     ]
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 3
+   },
+   "per": {
+    "ref": "salesorderid",
+    "min": 1,
+    "max": 7,
+    "p": 1.0
+   }
+  },
+  {
+   "name": "salesorderheader",
+   "fields": [
+    {
+     "name": "salesorderid",
+     "type": "serial"
+    },
+    {
+     "name": "revisionnumber",
+     "type": "int",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "name": "orderdate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "duedate",
+     "type": "after",
+     "from": "orderdate",
+     "min_secs": 432000,
+     "max_secs": 1036800
+    },
+    {
+     "name": "shipdate",
+     "type": "after",
+     "from": "orderdate",
+     "min_secs": 86400,
+     "max_secs": 864000,
+     "null_rate": 0.15
+    },
+    {
+     "name": "status",
+     "type": "int",
+     "min": 0,
+     "max": 8
+    },
+    {
+     "name": "onlineorderflag",
+     "type": "bool",
+     "p": 0.5
+    },
+    {
+     "name": "purchaseordernumber",
+     "type": "pattern",
+     "pattern": "??-########",
+     "null_rate": 0.15
+    },
+    {
+     "name": "accountnumber",
+     "type": "pattern",
+     "pattern": "??-########",
+     "null_rate": 0.15
+    },
+    {
+     "name": "customerid",
+     "type": "ref",
+     "table": "customer"
+    },
+    {
+     "name": "salespersonid",
+     "type": "ref",
+     "table": "salesperson",
+     "null_rate": 0.15
+    },
+    {
+     "name": "territoryid",
+     "type": "ref",
+     "table": "salesterritory",
+     "null_rate": 0.15
+    },
+    {
+     "name": "billtoaddressid",
+     "type": "ref",
+     "table": "address"
+    },
+    {
+     "name": "shiptoaddressid",
+     "type": "ref",
+     "table": "address"
+    },
+    {
+     "name": "shipmethodid",
+     "type": "ref",
+     "table": "shipmethod"
+    },
+    {
+     "name": "creditcardid",
+     "type": "ref",
+     "table": "creditcard",
+     "null_rate": 0.15
+    },
+    {
+     "name": "creditcardapprovalcode",
+     "type": "pattern",
+     "pattern": "??-########",
+     "null_rate": 0.15
+    },
+    {
+     "name": "currencyrateid",
+     "type": "ref",
+     "table": "currencyrate",
+     "null_rate": 0.15
+    },
+    {
+     "name": "subtotal",
+     "type": "float",
+     "min": 1,
+     "max": 165000,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "taxamt",
+     "type": "float",
+     "min": 0,
+     "max": 15000,
+     "decimals": 2
+    },
+    {
+     "name": "freight",
+     "type": "float",
+     "min": 0,
+     "max": 4000,
+     "decimals": 2
+    },
+    {
+     "name": "totaldue",
+     "type": "float",
+     "min": 0,
+     "max": 1000,
+     "decimals": 2,
+     "null_rate": 0.15
+    },
+    {
+     "name": "comment",
+     "type": "text",
+     "bank": "sentences",
+     "null_rate": 0.15
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 6
+   },
+   "rows": 368140
+  },
+  {
+   "name": "salesorderheadersalesreason",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "salesorderid",
+     "type": "ref",
+     "table": "salesorderheader"
+    },
+    {
+     "name": "salesreasonid",
+     "type": "ref",
+     "table": "salesreason"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 0
+   },
+   "per": {
+    "ref": "salesorderid",
+    "min": 1,
+    "max": 1,
+    "p": 0.879
+   }
+  },
+  {
+   "name": "salesperson",
+   "fields": [
+    {
+     "name": "businessentityid",
+     "type": "serial"
+    },
+    {
+     "name": "territoryid",
+     "type": "ref",
+     "table": "salesterritory",
+     "null_rate": 0.15
+    },
+    {
+     "name": "salesquota",
+     "type": "float",
+     "min": 100000,
+     "max": 300000,
+     "decimals": 2,
+     "dist": "lognormal",
+     "null_rate": 0.15
+    },
+    {
+     "name": "bonus",
+     "type": "float",
+     "min": 0,
+     "max": 7000,
+     "decimals": 2
+    },
+    {
+     "name": "commissionpct",
+     "type": "float",
+     "min": 0,
+     "max": 0.02,
+     "decimals": 2
+    },
+    {
+     "name": "salesytd",
+     "type": "float",
+     "min": 100000,
+     "max": 4300000,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "saleslastyear",
+     "type": "float",
+     "min": 0,
+     "max": 2400000,
+     "decimals": 2
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 5
+   },
+   "rows": 17
+  },
+  {
+   "name": "salespersonquotahistory",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "businessentityid",
+     "type": "ref",
+     "table": "salesperson"
+    },
+    {
+     "name": "quotadate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "salesquota",
+     "type": "float",
+     "min": 1000,
+     "max": 1900000,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 1
+   },
+   "rows": 163
+  },
+  {
+   "name": "salesreason",
+   "fields": [
+    {
+     "name": "salesreasonid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "reasontype",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 0
+   },
+   "rows": 10
+  },
+  {
+   "name": "salestaxrate",
+   "fields": [
+    {
+     "name": "salestaxrateid",
+     "type": "serial"
+    },
+    {
+     "name": "stateprovinceid",
+     "type": "ref",
+     "table": "stateprovince"
+    },
+    {
+     "name": "taxtype",
+     "type": "int",
+     "min": 1,
+     "max": 3
+    },
+    {
+     "name": "taxrate",
+     "type": "float",
+     "min": 0,
+     "max": 1000,
+     "decimals": 2
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 1
+   },
+   "rows": 29
+  },
+  {
+   "name": "salesterritory",
+   "fields": [
+    {
+     "name": "territoryid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "bank": "words"
+    },
+    {
+     "name": "countryregioncode",
+     "type": "ref",
+     "table": "countryregion"
+    },
+    {
+     "name": "group",
+     "type": "pattern",
+     "pattern": "??-########"
+    },
+    {
+     "name": "salesytd",
+     "type": "float",
+     "min": 100000,
+     "max": 10600000,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "saleslastyear",
+     "type": "float",
+     "min": 100000,
+     "max": 5700000,
+     "decimals": 2,
+     "dist": "lognormal"
+    },
+    {
+     "name": "costytd",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "decimals": 2
+    },
+    {
+     "name": "costlastyear",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "decimals": 2
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 4
+   },
+   "rows": 10
+  },
+  {
+   "name": "salesterritoryhistory",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "businessentityid",
+     "type": "ref",
+     "table": "salesperson"
+    },
+    {
+     "name": "territoryid",
+     "type": "ref",
+     "table": "salesterritory"
+    },
+    {
+     "name": "startdate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "enddate",
+     "type": "after",
+     "from": "startdate",
+     "min_secs": 86400,
+     "max_secs": 60480000,
+     "null_rate": 0.15
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 1
+   },
+   "per": {
+    "ref": "businessentityid",
+    "min": 1,
+    "max": 1,
+    "p": 1.0
+   }
+  },
+  {
+   "name": "shoppingcartitem",
+   "fields": [
+    {
+     "name": "shoppingcartitemid",
+     "type": "serial"
+    },
+    {
+     "name": "shoppingcartid",
+     "type": "pattern",
+     "pattern": "??-########"
+    },
+    {
+     "name": "quantity",
+     "type": "int",
+     "min": 1,
+     "max": 10
+    },
+    {
+     "name": "productid",
+     "type": "ref",
+     "table": "product"
+    },
+    {
+     "name": "datecreated",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 1
+   },
+   "rows": 3
+  },
+  {
+   "name": "specialoffer",
+   "fields": [
+    {
+     "name": "specialofferid",
+     "type": "serial"
+    },
+    {
+     "name": "description",
+     "type": "text",
+     "bank": "sentences"
+    },
+    {
+     "name": "discountpct",
+     "type": "float",
+     "min": 0,
+     "max": 0.5,
+     "decimals": 2
+    },
+    {
+     "name": "type",
+     "type": "pattern",
+     "pattern": "??-########"
+    },
+    {
+     "name": "category",
+     "type": "pattern",
+     "pattern": "??-########"
+    },
+    {
+     "name": "startdate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    },
+    {
+     "name": "enddate",
+     "type": "after",
+     "from": "startdate",
+     "min_secs": 86400,
+     "max_secs": 17280000
+    },
+    {
+     "name": "minqty",
+     "type": "int",
+     "min": 0,
+     "max": 40
+    },
+    {
+     "name": "maxqty",
+     "type": "int",
+     "min": 0,
+     "max": 80,
+     "null_rate": 0.15
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 4
+   },
+   "rows": 16
+  },
+  {
+   "name": "specialofferproduct",
+   "fields": [
+    {
+     "name": "row_id",
+     "type": "serial"
+    },
+    {
+     "name": "specialofferid",
+     "type": "ref",
+     "table": "specialoffer"
+    },
+    {
+     "name": "productid",
+     "type": "ref",
+     "table": "product"
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 0
+   },
+   "rows": 538
+  },
+  {
+   "name": "store",
+   "fields": [
+    {
+     "name": "businessentityid",
+     "type": "serial"
+    },
+    {
+     "name": "name",
+     "type": "company"
+    },
+    {
+     "name": "salespersonid",
+     "type": "ref",
+     "table": "salesperson",
+     "null_rate": 0.15
+    },
+    {
+     "name": "demographics",
+     "type": "const",
+     "value": null
+    },
+    {
+     "name": "rowguid",
+     "type": "pattern",
+     "pattern": "########-####-4###-8###-############"
+    },
+    {
+     "name": "modifieddate",
+     "type": "timestamp",
+     "start": "2011-05-31",
+     "end": "2014-06-30",
+     "iso": true
+    }
+   ],
+   "source": {
+    "schema": "sales",
+    "checks": 0
+   },
+   "rows": 701
+  }
+ ]
+}
