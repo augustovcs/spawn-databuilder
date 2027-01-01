@@ -99,6 +99,9 @@ pub struct Field {
     pub kind: Kind,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub null_rate: Option<f64>,
+    /// Used by the engine (a key, a reference to copy from) and left out of every output.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
     /// Field is null unless the condition holds (state machines).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub only_when: Option<Cond>,
@@ -536,7 +539,7 @@ fn unknown_keys(input: &Value, parsed: &Value) -> Vec<String> {
                     match b.get(k) {
                         Some(w) => walk(v, w, &format!("{at}.{k}"), out),
                         // null is how an absent Option is written
-                        None if v.is_null() => {}
+                        None if v.is_null() || (k == "hidden" && v == &Value::Bool(false)) => {}
                         None => out.push(format!("unknown key {at}.{k}")),
                     }
                 }

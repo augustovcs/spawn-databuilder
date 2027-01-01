@@ -108,10 +108,11 @@ pub fn profile(e: &Engine) -> Value {
                 .flat_map(|i| parse(&out::json_rows(e, t, i * step..i * step + 1).0))
                 .collect();
             let first = parse(&out::json_rows(e, t, 0..slots.min(400)).0);
-            let columns: Vec<Value> = table.fields.iter().map(|f| column(&f.name, &f.kind, &sample)).collect();
+            let columns: Vec<Value> = table.fields.iter().filter(|f| !f.hidden).map(|f| column(&f.name, &f.kind, &sample)).collect();
             let refs: Vec<Value> = table
                 .fields
                 .iter()
+                .filter(|f| !f.hidden)
                 .filter_map(|f| {
                     let Kind::Ref { table: parent, .. } = &f.kind else { return None };
                     let per = table.per.as_ref().filter(|p| p.ref_field == f.name);

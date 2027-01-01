@@ -95,19 +95,24 @@ pub fn validate(spec: &Spec, dir: &Path) -> Result<Value, String> {
     let mut counts = Map::new();
     for (t, table) in spec.tables.iter().enumerate() {
         let pk = &table.fields[table.pk().expect("checked")].name;
+        // a hidden key is not in the files, so there is nothing to check it against
+        let hidden_key = table.fields[table.pk().expect("checked")].hidden;
         let mut n = 0u64;
         for row in lines(&dir.join(format!("{}.jsonl", table.name)))? {
             let row = row?;
             n += 1;
             let id = get(&row, pk);
             let keep: Box<[Value]> = columns[t].iter().map(|&f| get(&row, &table.fields[f].name).clone()).collect();
+            if hidden_key {
+                continue;
+            }
             if id.is_null() {
                 rep.add("null_key", &table.name, pk, id, "primary key is null".into());
             } else if keys[t].insert(id.to_string(), keep).is_some() && !rep.duplicates.contains(&(table.name.clone(), id.to_string())) {
                 rep.add("duplicate_key", &table.name, pk, id, "primary key repeats".into());
             }
         }
-        if matches!(table.fields[table.pk().expect("checked")].kind, Kind::Serial) {
+        if !hidden_key && matches!(table.fields[table.pk().expect("checked")].kind, Kind::Serial) {
             let max = keys[t].keys().filter_map(|k| k.parse::<usize>().ok()).max().unwrap_or(0);
             if max != keys[t].len() {
                 rep.add("serial_gaps", &table.name, pk, &Value::from(max), format!("{} rows but highest id is {max}", keys[t].len()));
@@ -182,7 +187,7 @@ pub fn validate(spec: &Spec, dir: &Path) -> Result<Value, String> {
                     }
                 }
             }
-            for f in &table.fields {
+            for f in table.fields.iter().filter(|f| !f.hidden) {
                 let v = get(&row, &f.name);
                 let fname = &f.name;
                 if let Some(c) = &f.only_when {

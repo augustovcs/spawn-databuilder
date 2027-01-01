@@ -27,6 +27,7 @@ A spec is one JSON object. The engine only does what is listed here. Anything el
 `{"name": "...", "type": "...", ...}` plus optionally:
 
 - `null_rate`: 0..1, nulls that belong to the domain
+- `hidden`: `true` for a field the engine needs (a key, a reference to `copy` from) and that is not written to any output. Use it for tables whose key is composite in the source schema (hidden `serial`), and for composite foreign keys (hidden `ref`, then `copy` each column from it)
 - `only_when`: `{"field": "status", "in": ["canceled"]}`, otherwise null
 
 A name with a dot (`address.city`) becomes a nested object in JSONL.

@@ -78,7 +78,7 @@ fn row(e: &Engine, t: usize, slot: u64) -> Option<Row> {
 
 fn json_line(table: &Table, values: &[Value], out: &mut String) {
     let mut obj = Map::new();
-    for (f, v) in table.fields.iter().zip(values) {
+    for (f, v) in table.fields.iter().zip(values).filter(|(f, _)| !f.hidden) {
         // "a.b" nests as {"a":{"b":..}}
         let mut parts: Vec<&str> = f.name.split('.').collect();
         let last = parts.pop().unwrap();
@@ -95,8 +95,8 @@ fn json_line(table: &Table, values: &[Value], out: &mut String) {
     let _ = writeln!(out, "{}", Value::Object(obj));
 }
 
-fn copy_line(values: &[Value], out: &mut String) {
-    for (i, v) in values.iter().enumerate() {
+fn copy_line(table: &Table, values: &[Value], out: &mut String) {
+    for (i, (_, v)) in table.fields.iter().zip(values).filter(|(f, _)| !f.hidden).enumerate() {
         if i > 0 {
             out.push('\t');
         }
@@ -187,7 +187,7 @@ fn column_type(e: &Engine, t: usize, f: usize) -> (&'static str, &'static str) {
 
 fn create_table(e: &Engine, t: usize, postgres: bool) -> String {
     let table = &e.spec.tables[t];
-    let cols: Vec<String> = table.fields.iter().enumerate().map(|(f, field)| {
+    let cols: Vec<String> = table.fields.iter().enumerate().filter(|(_, field)| !field.hidden).map(|(f, field)| {
         let ty = column_type(e, t, f);
         let pk = if Some(f) == table.pk() && e.spec.faults.duplicate_rate == 0.0 { " PRIMARY KEY" } else { "" };
         format!("\"{}\" {}{pk}", field.name, if postgres { ty.1 } else { ty.0 })
@@ -215,8 +215,8 @@ fn chunk(e: &Engine, t: usize, range: std::ops::Range<u64>, formats: &[Format]) 
             for f in formats {
                 match f {
                     Format::Jsonl => json_line(table, &r.values, &mut c.json),
-                    Format::Postgres => copy_line(&r.values, &mut c.copy),
-                    Format::Sqlite => c.rows.push(r.values.iter().map(sql_value).collect()),
+                    Format::Postgres => copy_line(table, &r.values, &mut c.copy),
+                    Format::Sqlite => c.rows.push(table.fields.iter().zip(&r.values).filter(|(f, _)| !f.hidden).map(|(_, v)| sql_value(v)).collect()),
                 }
             }
         }
@@ -311,7 +311,7 @@ pub fn generate(e: &Engine, dir: &Path, formats: &[Format], data_only: bool) -> 
     for t in order(e) {
         let table = &e.spec.tables[t];
         let mut json = if has(Format::Jsonl) { Some(open(dir.join(format!("{}.jsonl", table.name)))?) } else { None };
-        let cols = table.fields.iter().map(|f| format!("\"{}\"", f.name)).collect::<Vec<_>>().join(", ");
+        let cols = table.fields.iter().filter(|f| !f.hidden).map(|f| format!("\"{}\"", f.name)).collect::<Vec<_>>().join(", ");
         if let Some(w) = &mut sql {
             if !data_only {
                 writeln!(w, "{}", create_table(e, t, true)).map_err(io)?;
@@ -339,7 +339,7 @@ pub fn generate(e: &Engine, dir: &Path, formats: &[Format], data_only: bool) -> 
                     w.write_all(c.copy.as_bytes()).map_err(io)?;
                 }
                 if let Some(tx) = &tx {
-                    let marks = vec!["?"; table.fields.len()].join(",");
+                    let marks = vec!["?"; table.fields.iter().filter(|f| !f.hidden).count()].join(",");
                     let mut stmt = tx.prepare_cached(&format!("INSERT INTO \"{}\" VALUES ({marks})", table.name)).map_err(db)?;
                     for r in &c.rows {
                         stmt.execute(params_from_iter(r)).map_err(db)?;

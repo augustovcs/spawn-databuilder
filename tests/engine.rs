@@ -192,3 +192,34 @@ fn share_of_the_rows_own_value_is_not_split_between_siblings() {
     assert_eq!(validate(&spec, &dir).unwrap()["violations"], 0);
     let _ = fs::remove_dir_all(dir);
 }
+
+#[test]
+fn hidden_fields_give_composite_keys_without_extra_columns() {
+    let spec = Spec::from_value(json!({"version": 1, "seed": 5, "tables": [
+        {"name": "offers", "rows": 40, "fields": [
+            {"name": "row_id", "type": "serial", "hidden": true},
+            {"name": "offer", "type": "int", "min": 1, "max": 9},
+            {"name": "product", "type": "int", "min": 100, "max": 999}
+        ]},
+        {"name": "lines", "rows": 200, "fields": [
+            {"name": "id", "type": "serial"},
+            {"name": "picked", "type": "ref", "table": "offers", "hidden": true},
+            {"name": "offer", "type": "copy", "from": "picked.offer"},
+            {"name": "product", "type": "copy", "from": "picked.product"}
+        ]}
+    ]}))
+    .unwrap();
+    let dir = std::env::temp_dir().join(format!("spawn-hidden-{}", std::process::id()));
+    generate(&Engine::new(spec.clone(), 1.0).unwrap(), &dir, &[Format::Jsonl, Format::Postgres, Format::Sqlite], false).unwrap();
+    let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap();
+    let pairs: std::collections::HashSet<(i64, i64)> = read("offers.jsonl").lines().map(|l| serde_json::from_str::<Value>(l).unwrap()).map(|r| (r["offer"].as_i64().unwrap(), r["product"].as_i64().unwrap())).collect();
+    for line in read("lines.jsonl").lines() {
+        let r: Value = serde_json::from_str(line).unwrap();
+        assert!(pairs.contains(&(r["offer"].as_i64().unwrap(), r["product"].as_i64().unwrap())));
+        assert!(r.get("picked").is_none());
+    }
+    let sql = read("data.sql");
+    assert!(!sql.contains("picked") && !sql.contains("row_id"), "hidden columns leaked into the script");
+    assert_eq!(validate(&spec, &dir).unwrap()["violations"], 0);
+    let _ = fs::remove_dir_all(dir);
+}
