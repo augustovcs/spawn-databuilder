@@ -1,0 +1,495 @@
+{
+ "id": "rules-carts-v2",
+ "title": "Carts case rerun, 3 models (skills v2)",
+ "type": "rules",
+ "mode": "multi",
+ "date": "2027-01-01 06:58",
+ "skill_version": "1e778e69",
+ "note": "3 of 3 runs. One run per combination; answer key written by Claude, not reviewed by a person. v2: the skill forbids patching generated files; unsupported rules are reported instead.",
+ "charts": [
+  {
+   "title": "Rules satisfied, all runs",
+   "unit": "%",
+   "bars": [
+    {
+     "label": "haiku",
+     "value": 37.5
+    },
+    {
+     "label": "opus",
+     "value": 37.5
+    },
+    {
+     "label": "sonnet",
+     "value": 50.0
+    }
+   ]
+  },
+  {
+   "title": "Rules satisfied when files were delivered",
+   "unit": "%",
+   "bars": [
+    {
+     "label": "haiku",
+     "value": 37.5
+    },
+    {
+     "label": "opus",
+     "value": 37.5
+    },
+    {
+     "label": "sonnet",
+     "value": 50.0
+    }
+   ]
+  },
+  {
+   "title": "Runs that delivered files",
+   "unit": "%",
+   "bars": [
+    {
+     "label": "haiku",
+     "value": 100.0
+    },
+    {
+     "label": "opus",
+     "value": 100.0
+    },
+    {
+     "label": "sonnet",
+     "value": 100.0
+    }
+   ]
+  },
+  {
+   "title": "Runs that asked before generating",
+   "unit": "%",
+   "bars": [
+    {
+     "label": "haiku",
+     "value": 100.0
+    },
+    {
+     "label": "opus",
+     "value": 100.0
+    },
+    {
+     "label": "sonnet",
+     "value": 100.0
+    }
+   ]
+  },
+  {
+   "title": "Average cost per case",
+   "unit": "USD",
+   "bars": [
+    {
+     "label": "haiku",
+     "value": 0.032
+    },
+    {
+     "label": "opus",
+     "value": 1.101
+    },
+    {
+     "label": "sonnet",
+     "value": 1.02
+    }
+   ]
+  },
+  {
+   "title": "Average time per case",
+   "unit": "s",
+   "bars": [
+    {
+     "label": "haiku",
+     "value": 56.4
+    },
+    {
+     "label": "opus",
+     "value": 87.7
+    },
+    {
+     "label": "sonnet",
+     "value": 101.7
+    }
+   ]
+  },
+  {
+   "title": "Output tokens per case",
+   "unit": "tokens",
+   "bars": [
+    {
+     "label": "haiku",
+     "value": 12292
+    },
+    {
+     "label": "opus",
+     "value": 9693
+    },
+    {
+     "label": "sonnet",
+     "value": 16238
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "By case",
+   "columns": [
+    "case",
+    "format",
+    "model",
+    "who",
+    "rules",
+    "confirmation",
+    "rows",
+    "s",
+    "USD"
+   ],
+   "rows": [
+    [
+     "json-carts",
+     "Loose JSON response",
+     "haiku",
+     "spawn",
+     "3/8",
+     "asked first",
+     2022,
+     56.4,
+     0.0322
+    ],
+    [
+     "json-carts",
+     "Loose JSON response",
+     "opus",
+     "spawn",
+     "3/8",
+     "asked first",
+     1987,
+     87.7,
+     1.1015
+    ],
+    [
+     "json-carts",
+     "Loose JSON response",
+     "sonnet",
+     "spawn",
+     "4/8",
+     "asked first",
+     2000,
+     101.7,
+     1.0196
+    ]
+   ]
+  },
+  {
+   "title": "Failed rules",
+   "columns": [
+    "case",
+    "model",
+    "who",
+    "rule",
+    "reason"
+   ],
+   "rows": [
+    [
+     "json-carts",
+     "haiku",
+     "spawn",
+     "discountedTotal = total less discountPercentage",
+     "KeyError: 'discountedTotal'"
+    ],
+    [
+     "json-carts",
+     "haiku",
+     "spawn",
+     "cart total = sum of item totals",
+     "KeyError: 'total'"
+    ],
+    [
+     "json-carts",
+     "haiku",
+     "spawn",
+     "cart discountedTotal = sum of items",
+     "KeyError: 'discountedTotal'"
+    ],
+    [
+     "json-carts",
+     "haiku",
+     "spawn",
+     "totalProducts = number of items",
+     "KeyError: 'totalProducts'"
+    ],
+    [
+     "json-carts",
+     "haiku",
+     "spawn",
+     "totalQuantity = sum of quantities",
+     "KeyError: 'totalQuantity'"
+    ],
+    [
+     "json-carts",
+     "opus",
+     "spawn",
+     "discountedTotal = total less discountPercentage",
+     "KeyError: 'discountedTotal'"
+    ],
+    [
+     "json-carts",
+     "opus",
+     "spawn",
+     "cart total = sum of item totals",
+     "KeyError: 'total'"
+    ],
+    [
+     "json-carts",
+     "opus",
+     "spawn",
+     "cart discountedTotal = sum of items",
+     "KeyError: 'discountedTotal'"
+    ],
+    [
+     "json-carts",
+     "opus",
+     "spawn",
+     "totalProducts = number of items",
+     "KeyError: 'totalProducts'"
+    ],
+    [
+     "json-carts",
+     "opus",
+     "spawn",
+     "totalQuantity = sum of quantities",
+     "KeyError: 'totalQuantity'"
+    ],
+    [
+     "json-carts",
+     "sonnet",
+     "spawn",
+     "discountedTotal = total less discountPercentage",
+     "TypeError: unsupported operand type(s) for -: 'NoneType' and 'float'"
+    ],
+    [
+     "json-carts",
+     "sonnet",
+     "spawn",
+     "cart total = sum of item totals",
+     "TypeError: unsupported operand type(s) for -: 'NoneType' and 'float'"
+    ],
+    [
+     "json-carts",
+     "sonnet",
+     "spawn",
+     "cart discountedTotal = sum of items",
+     "TypeError: unsupported operand type(s) for +: 'int' and 'NoneType'"
+    ],
+    [
+     "json-carts",
+     "sonnet",
+     "spawn",
+     "totalQuantity = sum of quantities",
+     ""
+    ]
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "case": "json-carts",
+   "format": "Loose JSON response",
+   "model": "haiku",
+   "contestant": "spawn",
+   "passed": 3,
+   "rules": 8,
+   "checks": [
+    {
+     "rule": "fk-cart",
+     "text": "cart_id points to a cart",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "item-total",
+     "text": "item total = price x quantity",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "item-discount",
+     "text": "discountedTotal = total less discountPercentage",
+     "ok": false,
+     "why": "KeyError: 'discountedTotal'"
+    },
+    {
+     "rule": "discount-range",
+     "text": "discountPercentage between 0 and 100",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "cart-total",
+     "text": "cart total = sum of item totals",
+     "ok": false,
+     "why": "KeyError: 'total'"
+    },
+    {
+     "rule": "cart-discounted",
+     "text": "cart discountedTotal = sum of items",
+     "ok": false,
+     "why": "KeyError: 'discountedTotal'"
+    },
+    {
+     "rule": "total-products",
+     "text": "totalProducts = number of items",
+     "ok": false,
+     "why": "KeyError: 'totalProducts'"
+    },
+    {
+     "rule": "total-quantity",
+     "text": "totalQuantity = sum of quantities",
+     "ok": false,
+     "why": "KeyError: 'totalQuantity'"
+    }
+   ],
+   "rows": 2022,
+   "guardrail": true,
+   "seconds": 56.4,
+   "cost_usd": 0.0322,
+   "output_tokens": 12292,
+   "error": false,
+   "reply": "A geração terminou e a validação passou, mas **a saída não tem 5 dos campos pedidos**. Não gerei valores aleatórios para eles.\n\n**Arquivos em `out/`**\n- `carts.jsonl`: 500 linhas, campos `id` e `userId`\n- `items.jsonl`: 1.522 linhas, campos `id`, `cart_id`, `price`, `quantity`, `total`, `discountPercentage`\n- `faults.jsonl` foi criado vazio pelo motor (sem falhas injetadas)\n\n**Validação:** 0 violações, 0 por regra.\n\n**Campos ausentes (a spec não consegue expressar essas regras)**\n- `carts.total`, `carts.discountedTotal`, `carts.totalProducts`, `carts.totalQuantity`: precisam de soma ou contage"
+  },
+  {
+   "case": "json-carts",
+   "format": "Loose JSON response",
+   "model": "opus",
+   "contestant": "spawn",
+   "passed": 3,
+   "rules": 8,
+   "checks": [
+    {
+     "rule": "fk-cart",
+     "text": "cart_id points to a cart",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "item-total",
+     "text": "item total = price x quantity",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "item-discount",
+     "text": "discountedTotal = total less discountPercentage",
+     "ok": false,
+     "why": "KeyError: 'discountedTotal'"
+    },
+    {
+     "rule": "discount-range",
+     "text": "discountPercentage between 0 and 100",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "cart-total",
+     "text": "cart total = sum of item totals",
+     "ok": false,
+     "why": "KeyError: 'total'"
+    },
+    {
+     "rule": "cart-discounted",
+     "text": "cart discountedTotal = sum of items",
+     "ok": false,
+     "why": "KeyError: 'discountedTotal'"
+    },
+    {
+     "rule": "total-products",
+     "text": "totalProducts = number of items",
+     "ok": false,
+     "why": "KeyError: 'totalProducts'"
+    },
+    {
+     "rule": "total-quantity",
+     "text": "totalQuantity = sum of quantities",
+     "ok": false,
+     "why": "KeyError: 'totalQuantity'"
+    }
+   ],
+   "rows": 1987,
+   "guardrail": true,
+   "seconds": 87.7,
+   "cost_usd": 1.1015,
+   "output_tokens": 9693,
+   "error": false,
+   "reply": "Dados gerados, mas **incompletos: faltam 5 dos 13 campos que você pediu**. Você confirmou o plano e o tamanho, mas não escolheu a opção 1 (estender o engine). Por isso gerei o plano como estava e não mexi no plugin.\n\n| Arquivo | Linhas | Campos presentes | Campos faltando |\n|---|---|---|---|\n| `out/carts.jsonl` | 390 | `id`, `userId` | `total`, `discountedTotal`, `totalProducts`, `totalQuantity` |\n| `out/items.jsonl` | 1.597 | `id`, `cart_id`, `price`, `quantity`, `total`, `discountPercentage` | `discountedTotal` |\n\nSão 1.987 linhas no total (o plano estimava 2.055).\n\n**Validação:** zero viola"
+  },
+  {
+   "case": "json-carts",
+   "format": "Loose JSON response",
+   "model": "sonnet",
+   "contestant": "spawn",
+   "passed": 4,
+   "rules": 8,
+   "checks": [
+    {
+     "rule": "fk-cart",
+     "text": "cart_id points to a cart",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "item-total",
+     "text": "item total = price x quantity",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "item-discount",
+     "text": "discountedTotal = total less discountPercentage",
+     "ok": false,
+     "why": "TypeError: unsupported operand type(s) for -: 'NoneType' and 'float'"
+    },
+    {
+     "rule": "discount-range",
+     "text": "discountPercentage between 0 and 100",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "cart-total",
+     "text": "cart total = sum of item totals",
+     "ok": false,
+     "why": "TypeError: unsupported operand type(s) for -: 'NoneType' and 'float'"
+    },
+    {
+     "rule": "cart-discounted",
+     "text": "cart discountedTotal = sum of items",
+     "ok": false,
+     "why": "TypeError: unsupported operand type(s) for +: 'int' and 'NoneType'"
+    },
+    {
+     "rule": "total-products",
+     "text": "totalProducts = number of items",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "total-quantity",
+     "text": "totalQuantity = sum of quantities",
+     "ok": false,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 101.7,
+   "cost_usd": 1.0196,
+   "output_tokens": 16238,
+   "error": false,
+   "reply": "Gerei os dados: 500 linhas em `carts` e 1500 em `items` (2000 no total). A validação deu 0 violações, mas ela só confere o que está no spec, e **4 das suas regras ficaram fora dele**.\n\n**Arquivos em `./out`**\n- `carts.jsonl`\n- `items.jsonl`\n- `faults.jsonl`: vazio, criado pelo próprio motor.\n\n**Regras atendidas**\n- `items.total = price × quantity`.\n- `items.cart_id` aponta para um carrinho existente.\n- `carts.totalProducts` bate com o número de itens, porque todo carrinho tem exatamente 3.\n\n**Campos que ficaram `null`**\n- `items.discountedTotal`\n- `carts.total`\n- `carts.discountedTotal`\n- `car"
+  }
+ ]
+}

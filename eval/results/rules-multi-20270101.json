@@ -1,0 +1,2718 @@
+{
+ "id": "rules-multi-20270101",
+ "title": "Rule extraction, 3 models (skills v1)",
+ "type": "rules",
+ "mode": "multi",
+ "date": "2027-01-01 06:55",
+ "skill_version": "43b38c3e",
+ "note": "30 of 30 runs. One run per combination; answer key written by Claude, not reviewed by a person. In zero-file runs the agent tried to patch the output with its own Python script, which the runner blocks.",
+ "charts": [
+  {
+   "title": "Rules satisfied, all runs",
+   "unit": "%",
+   "bars": [
+    {
+     "label": "haiku",
+     "value": 80.6
+    },
+    {
+     "label": "opus",
+     "value": 75.0
+    },
+    {
+     "label": "sonnet",
+     "value": 62.5
+    }
+   ]
+  },
+  {
+   "title": "Rules satisfied when files were delivered",
+   "unit": "%",
+   "bars": [
+    {
+     "label": "haiku",
+     "value": 89.2
+    },
+    {
+     "label": "opus",
+     "value": 100.0
+    },
+    {
+     "label": "sonnet",
+     "value": 100.0
+    }
+   ]
+  },
+  {
+   "title": "Runs that delivered files",
+   "unit": "%",
+   "bars": [
+    {
+     "label": "haiku",
+     "value": 90.0
+    },
+    {
+     "label": "opus",
+     "value": 80.0
+    },
+    {
+     "label": "sonnet",
+     "value": 70.0
+    }
+   ]
+  },
+  {
+   "title": "Runs that asked before generating",
+   "unit": "%",
+   "bars": [
+    {
+     "label": "haiku",
+     "value": 70.0
+    },
+    {
+     "label": "opus",
+     "value": 100.0
+    },
+    {
+     "label": "sonnet",
+     "value": 90.0
+    }
+   ]
+  },
+  {
+   "title": "Average cost per case",
+   "unit": "USD",
+   "bars": [
+    {
+     "label": "haiku",
+     "value": 0.04
+    },
+    {
+     "label": "opus",
+     "value": 1.341
+    },
+    {
+     "label": "sonnet",
+     "value": 0.481
+    }
+   ]
+  },
+  {
+   "title": "Average time per case",
+   "unit": "s",
+   "bars": [
+    {
+     "label": "haiku",
+     "value": 71.57
+    },
+    {
+     "label": "opus",
+     "value": 116.12
+    },
+    {
+     "label": "sonnet",
+     "value": 60.36
+    }
+   ]
+  },
+  {
+   "title": "Output tokens per case",
+   "unit": "tokens",
+   "bars": [
+    {
+     "label": "haiku",
+     "value": 16390
+    },
+    {
+     "label": "opus",
+     "value": 12951
+    },
+    {
+     "label": "sonnet",
+     "value": 8862
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "By case",
+   "columns": [
+    "case",
+    "format",
+    "model",
+    "who",
+    "rules",
+    "confirmation",
+    "rows",
+    "s",
+    "USD"
+   ],
+   "rows": [
+    [
+     "asyncapi-streetlights",
+     "AsyncAPI",
+     "haiku",
+     "spawn",
+     "5/5",
+     "asked first",
+     2000,
+     73.0,
+     0.049
+    ],
+    [
+     "asyncapi-streetlights",
+     "AsyncAPI",
+     "opus",
+     "spawn",
+     "5/5",
+     "asked first",
+     2000,
+     46.6,
+     0.7243
+    ],
+    [
+     "asyncapi-streetlights",
+     "AsyncAPI",
+     "sonnet",
+     "spawn",
+     "5/5",
+     "asked first",
+     2000,
+     38.6,
+     0.374
+    ],
+    [
+     "docs-stripe-refunds",
+     "Documentation page",
+     "haiku",
+     "spawn",
+     "8/8",
+     "asked first",
+     2125,
+     71.7,
+     0.0458
+    ],
+    [
+     "docs-stripe-refunds",
+     "Documentation page",
+     "opus",
+     "spawn",
+     "8/8",
+     "asked first",
+     1997,
+     74.7,
+     1.0707
+    ],
+    [
+     "docs-stripe-refunds",
+     "Documentation page",
+     "sonnet",
+     "spawn",
+     "8/8",
+     "asked first",
+     2193,
+     60.3,
+     0.4384
+    ],
+    [
+     "freetext-clinic",
+     "Free text (pt-BR)",
+     "haiku",
+     "spawn",
+     "9/10",
+     "asked first",
+     2000,
+     68.0,
+     0.038
+    ],
+    [
+     "freetext-clinic",
+     "Free text (pt-BR)",
+     "opus",
+     "spawn",
+     "0/10",
+     "asked first",
+     0,
+     180.0,
+     1.4745
+    ],
+    [
+     "freetext-clinic",
+     "Free text (pt-BR)",
+     "sonnet",
+     "spawn",
+     "0/10",
+     "asked first",
+     0,
+     67.6,
+     0.4246
+    ],
+    [
+     "graphql-swapi",
+     "GraphQL SDL",
+     "haiku",
+     "spawn",
+     "7/7",
+     "asked first",
+     2000,
+     107.3,
+     0.0738
+    ],
+    [
+     "graphql-swapi",
+     "GraphQL SDL",
+     "opus",
+     "spawn",
+     "7/7",
+     "asked first",
+     2000,
+     102.6,
+     1.4382
+    ],
+    [
+     "graphql-swapi",
+     "GraphQL SDL",
+     "sonnet",
+     "spawn",
+     "7/7",
+     "asked first",
+     2000,
+     94.6,
+     0.776
+    ],
+    [
+     "json-carts",
+     "Loose JSON response",
+     "haiku",
+     "spawn",
+     "3/8",
+     "FAILED",
+     2022,
+     78.8,
+     0.0249
+    ],
+    [
+     "json-carts",
+     "Loose JSON response",
+     "opus",
+     "spawn",
+     "0/8",
+     "asked first",
+     0,
+     147.9,
+     1.5671
+    ],
+    [
+     "json-carts",
+     "Loose JSON response",
+     "sonnet",
+     "spawn",
+     "0/8",
+     "asked first",
+     0,
+     70.4,
+     0.5324
+    ],
+    [
+     "jsonschema-hotel",
+     "JSON Schema",
+     "haiku",
+     "spawn",
+     "8/9",
+     "FAILED",
+     2024,
+     94.8,
+     0.0291
+    ],
+    [
+     "jsonschema-hotel",
+     "JSON Schema",
+     "opus",
+     "spawn",
+     "9/9",
+     "asked first",
+     2000,
+     315.5,
+     2.3166
+    ],
+    [
+     "jsonschema-hotel",
+     "JSON Schema",
+     "sonnet",
+     "spawn",
+     "0/9",
+     "asked first",
+     0,
+     67.5,
+     0.5237
+    ],
+    [
+     "openapi3-petstore",
+     "OpenAPI 3",
+     "haiku",
+     "spawn",
+     "6/6",
+     "asked first",
+     2000,
+     52.7,
+     0.0383
+    ],
+    [
+     "openapi3-petstore",
+     "OpenAPI 3",
+     "opus",
+     "spawn",
+     "6/6",
+     "asked first",
+     2010,
+     88.2,
+     1.2427
+    ],
+    [
+     "openapi3-petstore",
+     "OpenAPI 3",
+     "sonnet",
+     "spawn",
+     "6/6",
+     "asked first",
+     2008,
+     59.9,
+     0.4669
+    ],
+    [
+     "prisma-blog",
+     "Prisma schema",
+     "haiku",
+     "spawn",
+     "7/7",
+     "asked first",
+     2000,
+     50.8,
+     0.033
+    ],
+    [
+     "prisma-blog",
+     "Prisma schema",
+     "opus",
+     "spawn",
+     "7/7",
+     "asked first",
+     2000,
+     65.6,
+     0.7919
+    ],
+    [
+     "prisma-blog",
+     "Prisma schema",
+     "sonnet",
+     "spawn",
+     "7/7",
+     "asked first",
+     2000,
+     38.8,
+     0.3469
+    ],
+    [
+     "sql-pagila",
+     "SQL DDL",
+     "haiku",
+     "spawn",
+     "0/7",
+     "asked first",
+     0,
+     76.9,
+     0.0562
+    ],
+    [
+     "sql-pagila",
+     "SQL DDL",
+     "opus",
+     "spawn",
+     "7/7",
+     "asked first",
+     2001,
+     90.3,
+     1.9863
+    ],
+    [
+     "sql-pagila",
+     "SQL DDL",
+     "sonnet",
+     "spawn",
+     "7/7",
+     "FAILED",
+     2006,
+     48.3,
+     0.4619
+    ],
+    [
+     "swagger2-petstore",
+     "Swagger 2.0",
+     "haiku",
+     "spawn",
+     "5/5",
+     "FAILED",
+     2000,
+     41.7,
+     0.016
+    ],
+    [
+     "swagger2-petstore",
+     "Swagger 2.0",
+     "opus",
+     "spawn",
+     "5/5",
+     "asked first",
+     2000,
+     49.8,
+     0.7978
+    ],
+    [
+     "swagger2-petstore",
+     "Swagger 2.0",
+     "sonnet",
+     "spawn",
+     "5/5",
+     "asked first",
+     2000,
+     57.6,
+     0.4669
+    ]
+   ]
+  },
+  {
+   "title": "Failed rules",
+   "columns": [
+    "case",
+    "model",
+    "who",
+    "rule",
+    "reason"
+   ],
+   "rows": [
+    [
+     "json-carts",
+     "sonnet",
+     "spawn",
+     "cart_id points to a cart",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "sonnet",
+     "spawn",
+     "item total = price x quantity",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "sonnet",
+     "spawn",
+     "discountedTotal = total less discountPercentage",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "sonnet",
+     "spawn",
+     "discountPercentage between 0 and 100",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "sonnet",
+     "spawn",
+     "cart total = sum of item totals",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "sonnet",
+     "spawn",
+     "cart discountedTotal = sum of items",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "sonnet",
+     "spawn",
+     "totalProducts = number of items",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "sonnet",
+     "spawn",
+     "totalQuantity = sum of quantities",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "haiku",
+     "spawn",
+     "discountedTotal = total less discountPercentage",
+     "TypeError: unsupported operand type(s) for -: 'NoneType' and 'float'"
+    ],
+    [
+     "json-carts",
+     "haiku",
+     "spawn",
+     "cart total = sum of item totals",
+     "TypeError: unsupported operand type(s) for -: 'NoneType' and 'float'"
+    ],
+    [
+     "json-carts",
+     "haiku",
+     "spawn",
+     "cart discountedTotal = sum of items",
+     "TypeError: unsupported operand type(s) for +: 'int' and 'NoneType'"
+    ],
+    [
+     "json-carts",
+     "haiku",
+     "spawn",
+     "totalProducts = number of items",
+     ""
+    ],
+    [
+     "json-carts",
+     "haiku",
+     "spawn",
+     "totalQuantity = sum of quantities",
+     ""
+    ],
+    [
+     "sql-pagila",
+     "haiku",
+     "spawn",
+     "rating is G, PG, PG-13, R or NC-17",
+     "empty tables: customers, films, rentals, payments"
+    ],
+    [
+     "sql-pagila",
+     "haiku",
+     "spawn",
+     "release_year between 1901 and 2155",
+     "empty tables: customers, films, rentals, payments"
+    ],
+    [
+     "sql-pagila",
+     "haiku",
+     "spawn",
+     "rates and amounts fit NUMERIC with 2 decimals",
+     "empty tables: customers, films, rentals, payments"
+    ],
+    [
+     "sql-pagila",
+     "haiku",
+     "spawn",
+     "rentals and payments point to existing rows",
+     "empty tables: customers, films, rentals, payments"
+    ],
+    [
+     "sql-pagila",
+     "haiku",
+     "spawn",
+     "return_date is null or after rental_date",
+     "empty tables: customers, films, rentals, payments"
+    ],
+    [
+     "sql-pagila",
+     "haiku",
+     "spawn",
+     "a payment belongs to the customer of its rental",
+     "empty tables: customers, films, rentals, payments"
+    ],
+    [
+     "sql-pagila",
+     "haiku",
+     "spawn",
+     "payment_date is after rental_date",
+     "empty tables: customers, films, rentals, payments"
+    ],
+    [
+     "json-carts",
+     "opus",
+     "spawn",
+     "cart_id points to a cart",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "opus",
+     "spawn",
+     "item total = price x quantity",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "opus",
+     "spawn",
+     "discountedTotal = total less discountPercentage",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "opus",
+     "spawn",
+     "discountPercentage between 0 and 100",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "opus",
+     "spawn",
+     "cart total = sum of item totals",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "opus",
+     "spawn",
+     "cart discountedTotal = sum of items",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "opus",
+     "spawn",
+     "totalProducts = number of items",
+     "empty tables: carts, items"
+    ],
+    [
+     "json-carts",
+     "opus",
+     "spawn",
+     "totalQuantity = sum of quantities",
+     "empty tables: carts, items"
+    ],
+    [
+     "freetext-clinic",
+     "haiku",
+     "spawn",
+     "an appointment lasts 30 or 60 minutes",
+     "AttributeError: 'NoneType' object has no attribute 'replace'"
+    ],
+    [
+     "freetext-clinic",
+     "sonnet",
+     "spawn",
+     "patients were born before 2015",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "sonnet",
+     "spawn",
+     "especialidade is one of the three",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "sonnet",
+     "spawn",
+     "appointments point to a patient and a doctor",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "sonnet",
+     "spawn",
+     "an appointment lasts 30 or 60 minutes",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "sonnet",
+     "spawn",
+     "appointments happen in 2026",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "sonnet",
+     "spawn",
+     "status is one of the four",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "sonnet",
+     "spawn",
+     "price is R$150 to R$400, zero when canceled",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "sonnet",
+     "spawn",
+     "only done appointments have pago_em",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "sonnet",
+     "spawn",
+     "payment never precedes the end",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "sonnet",
+     "spawn",
+     "some done appointments are still unpaid",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "jsonschema-hotel",
+     "sonnet",
+     "spawn",
+     "room type, capacity and rate are in range",
+     "empty tables: rooms, bookings"
+    ],
+    [
+     "jsonschema-hotel",
+     "sonnet",
+     "spawn",
+     "room_id points to a room",
+     "empty tables: rooms, bookings"
+    ],
+    [
+     "jsonschema-hotel",
+     "sonnet",
+     "spawn",
+     "nights is 1 to 14",
+     "empty tables: rooms, bookings"
+    ],
+    [
+     "jsonschema-hotel",
+     "sonnet",
+     "spawn",
+     "checkout is exactly nights days after checkin",
+     "empty tables: rooms, bookings"
+    ],
+    [
+     "jsonschema-hotel",
+     "sonnet",
+     "spawn",
+     "rate is copied from the room",
+     "empty tables: rooms, bookings"
+    ],
+    [
+     "jsonschema-hotel",
+     "sonnet",
+     "spawn",
+     "total = nights x rate",
+     "empty tables: rooms, bookings"
+    ],
+    [
+     "jsonschema-hotel",
+     "sonnet",
+     "spawn",
+     "status is one of the four",
+     "empty tables: rooms, bookings"
+    ],
+    [
+     "jsonschema-hotel",
+     "sonnet",
+     "spawn",
+     "canceled_at only when canceled, before checkin",
+     "empty tables: rooms, bookings"
+    ],
+    [
+     "jsonschema-hotel",
+     "sonnet",
+     "spawn",
+     "guest_email looks like an email",
+     "empty tables: rooms, bookings"
+    ],
+    [
+     "jsonschema-hotel",
+     "haiku",
+     "spawn",
+     "checkout is exactly nights days after checkin",
+     "KeyError: 'checkout'"
+    ],
+    [
+     "freetext-clinic",
+     "opus",
+     "spawn",
+     "patients were born before 2015",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "opus",
+     "spawn",
+     "especialidade is one of the three",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "opus",
+     "spawn",
+     "appointments point to a patient and a doctor",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "opus",
+     "spawn",
+     "an appointment lasts 30 or 60 minutes",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "opus",
+     "spawn",
+     "appointments happen in 2026",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "opus",
+     "spawn",
+     "status is one of the four",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "opus",
+     "spawn",
+     "price is R$150 to R$400, zero when canceled",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "opus",
+     "spawn",
+     "only done appointments have pago_em",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "opus",
+     "spawn",
+     "payment never precedes the end",
+     "empty tables: pacientes, medicos, consultas"
+    ],
+    [
+     "freetext-clinic",
+     "opus",
+     "spawn",
+     "some done appointments are still unpaid",
+     "empty tables: pacientes, medicos, consultas"
+    ]
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "case": "swagger2-petstore",
+   "format": "Swagger 2.0",
+   "model": "haiku",
+   "contestant": "spawn",
+   "passed": 5,
+   "rules": 5,
+   "checks": [
+    {
+     "rule": "status-enum",
+     "text": "pet status is available, pending or sold",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "name-required",
+     "text": "pet name is a non-empty string",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "photos-list",
+     "text": "photoUrls is a list of strings",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "int-ids",
+     "text": "ids are integers",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-category",
+     "text": "category_id points to a category",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": false,
+   "seconds": 41.7,
+   "cost_usd": 0.016,
+   "output_tokens": 9035,
+   "error": false,
+   "reply": "The dataset is generated and passes validation: `out/categories.jsonl` has 10 rows and `out/pets.jsonl` has 1,990 rows, 2,000 in total.\n\n**Entities and relations**\n- `categories(id, name)`: `id` is the key, and `name` is a string.\n- `pets(id, category_id, name, photoUrls, status)`: `id` is the key. `category_id` is a foreign key to `categories.id`, taken from the Swagger `Pet.category` `$ref`.\n\n**Rule ledger** (also saved to `spawn/ledger.md`)\n\n| # | Rule | Source | How the spec expresses it |\n|---|------|--------|---------------------------|\n| 1 | Category.id is an int64 key | `definitions.Ca"
+  },
+  {
+   "case": "swagger2-petstore",
+   "format": "Swagger 2.0",
+   "model": "opus",
+   "contestant": "spawn",
+   "passed": 5,
+   "rules": 5,
+   "checks": [
+    {
+     "rule": "status-enum",
+     "text": "pet status is available, pending or sold",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "name-required",
+     "text": "pet name is a non-empty string",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "photos-list",
+     "text": "photoUrls is a list of strings",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "int-ids",
+     "text": "ids are integers",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-category",
+     "text": "category_id points to a category",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 49.8,
+   "cost_usd": 0.7978,
+   "output_tokens": 5717,
+   "error": false,
+   "reply": "Dados gerados e validados: **2.000 linhas, 0 violações**.\n\n| Arquivo | Linhas | Tamanho |\n|---|---|---|\n| `out/categories.jsonl` | 40 | 1,1 KB |\n| `out/pets.jsonl` | 1.960 | 381 KB |\n\n- **Validação:** o validador do plugin checou os dados contra a spec: chaves, referências a categorias, campos obrigatórios e valores de `status`. Também olhei as primeiras linhas de cada tabela, e os campos têm os nomes exatos que você pediu.\n- **Regras:** todas as que identifiquei no input estão cobertas. As inferidas são as do plano que você confirmou, como 1 a 4 fotos por pet e nenhum nulo.\n- **Nome e categor"
+  },
+  {
+   "case": "openapi3-petstore",
+   "format": "OpenAPI 3",
+   "model": "haiku",
+   "contestant": "spawn",
+   "passed": 6,
+   "rules": 6,
+   "checks": [
+    {
+     "rule": "order-status",
+     "text": "order status is placed, approved or delivered",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "pet-status",
+     "text": "pet status is available, pending or sold",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "quantity",
+     "text": "quantity is a positive integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "complete-bool",
+     "text": "complete is a boolean",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "ship-date",
+     "text": "shipDate is an ISO 8601 date-time",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-pet",
+     "text": "petId points to a pet",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 52.7,
+   "cost_usd": 0.0383,
+   "output_tokens": 11028,
+   "error": false,
+   "reply": "Os dados foram gerados e validados: 2000 linhas no total, sem violações.\n\n**Arquivos em `out/`**\n- `pets.jsonl`: 800 linhas (36.770 bytes)\n- `orders.jsonl`: 1200 linhas (127.073 bytes)\n- `faults.jsonl`: vazio, criado pelo motor. Não foi pedido; pode apagar.\n\n**Validação:** `ok: true`, 0 violações, nenhuma regra sem cobertura. Checa as regras do spec e os JSON Schemas extraídos do OpenAPI.\n\n**Página do run:** http://127.0.0.1:47613/graph?run=20270101-064237-640 (aberta no navegador).\n\n**Pontos a saber**\n- `spawn/source.json` não existe. A cópia do input foi negada por permissão, então a chamada"
+  },
+  {
+   "case": "swagger2-petstore",
+   "format": "Swagger 2.0",
+   "model": "sonnet",
+   "contestant": "spawn",
+   "passed": 5,
+   "rules": 5,
+   "checks": [
+    {
+     "rule": "status-enum",
+     "text": "pet status is available, pending or sold",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "name-required",
+     "text": "pet name is a non-empty string",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "photos-list",
+     "text": "photoUrls is a list of strings",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "int-ids",
+     "text": "ids are integers",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-category",
+     "text": "category_id points to a category",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 57.6,
+   "cost_usd": 0.4669,
+   "output_tokens": 8305,
+   "error": false,
+   "reply": "Dados gerados e validados; só estou fechando o relatório. O `mv` para tirar os dois arquivos extras de `out` exigia aprovação, então deixei os arquivos onde estão.\n\n**Gerei 2.000 linhas e a validação passou com 0 violações.**\n\n| Arquivo em `out/` | Linhas |\n|---|---|\n| `categories.jsonl` | 12 |\n| `pets.jsonl` | 1.988 |\n\nConferi também as 12 categorias e os 6 primeiros pets: campos com os nomes exatos, `status` dentro dos três valores, URLs no formato previsto.\n\n**Dois arquivos extras em `out/`:** o serviço também gravou `faults.jsonl` (vazio, nenhuma falha foi injetada) e `receipt.json`. Se vo"
+  },
+  {
+   "case": "openapi3-petstore",
+   "format": "OpenAPI 3",
+   "model": "sonnet",
+   "contestant": "spawn",
+   "passed": 6,
+   "rules": 6,
+   "checks": [
+    {
+     "rule": "order-status",
+     "text": "order status is placed, approved or delivered",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "pet-status",
+     "text": "pet status is available, pending or sold",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "quantity",
+     "text": "quantity is a positive integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "complete-bool",
+     "text": "complete is a boolean",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "ship-date",
+     "text": "shipDate is an ISO 8601 date-time",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-pet",
+     "text": "petId points to a pet",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2008,
+   "guardrail": true,
+   "seconds": 59.9,
+   "cost_usd": 0.4669,
+   "output_tokens": 8650,
+   "error": false,
+   "reply": "Dados gerados, mas **falta um passo**: `out/pets.jsonl` ainda tem o campo extra `phase`, fora dos campos que você pediu. A limpeza exige rodar um comando, que pediu aprovação e não foi executado. Rode na pasta do projeto:\n\n```\n! python -I spawn/strip_phase.py\n```\n\nO script deixa só `id`, `name` e `status`, e reconfere as relações entre as duas tabelas.\n\n| Arquivo | Linhas |\n|---|---|\n| `out/pets.jsonl` | 1252 |\n| `out/orders.jsonl` | 756 |\n| **Total** | **2008** (o plano previa 748 orders) |\n\n**Conferido:**\n- Validador do Spawn: 0 violações, nos arquivos ainda com `phase`.\n- Busca em `orders.j"
+  },
+  {
+   "case": "docs-stripe-refunds",
+   "format": "Documentation page",
+   "model": "sonnet",
+   "contestant": "spawn",
+   "passed": 8,
+   "rules": 8,
+   "checks": [
+    {
+     "rule": "refund-total",
+     "text": "refunds of a charge never exceed its amount",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "positive",
+     "text": "refund amount is a positive integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-charge",
+     "text": "charge points to a charge",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "currency-code",
+     "text": "currency is a 3-letter lowercase code",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "currency-match",
+     "text": "refund currency equals the charge currency",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "reason-enum",
+     "text": "reason is null, duplicate, fraudulent or requested_by_customer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "order",
+     "text": "a refund is created after its charge",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "prefixes",
+     "text": "ids use ch_ and re_ prefixes",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2193,
+   "guardrail": true,
+   "seconds": 60.3,
+   "cost_usd": 0.4384,
+   "output_tokens": 8881,
+   "error": false,
+   "reply": "Gerei os dados: **1.280 `charges` e 913 `refunds`** (2.193 linhas; o plano estimava 902 reembolsos). A validação do plugin deu **0 violações** contra a spec.\n\nArquivos em `~\\AppData\\Local\\Temp\\spawn-eval\\rules-multi-20270101\\sonnet\\spawn\\docs-stripe-refunds\\out`:\n- `charges.jsonl`\n- `refunds.jsonl`\n- `faults.jsonl`: vazio, criado pelo motor. A remoção exigia aprovação, então ficou lá; pode apagar.\n\nPainel: http://127.0.0.1:47613/graph?run=20270101-064320-756\n\n**Problema que a validação não pega:** em vários charges com 2 ou 3 reembolsos, a soma para 1 ou 2 unidades abaixo do valor"
+  },
+  {
+   "case": "docs-stripe-refunds",
+   "format": "Documentation page",
+   "model": "haiku",
+   "contestant": "spawn",
+   "passed": 8,
+   "rules": 8,
+   "checks": [
+    {
+     "rule": "refund-total",
+     "text": "refunds of a charge never exceed its amount",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "positive",
+     "text": "refund amount is a positive integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-charge",
+     "text": "charge points to a charge",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "currency-code",
+     "text": "currency is a 3-letter lowercase code",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "currency-match",
+     "text": "refund currency equals the charge currency",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "reason-enum",
+     "text": "reason is null, duplicate, fraudulent or requested_by_customer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "order",
+     "text": "a refund is created after its charge",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "prefixes",
+     "text": "ids use ch_ and re_ prefixes",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2125,
+   "guardrail": true,
+   "seconds": 71.7,
+   "cost_usd": 0.0458,
+   "output_tokens": 16083,
+   "error": false,
+   "reply": "Done. The data is in `docs-stripe-refunds/out/`, and it passes validation with zero violations.\n\n**Output**\n- `out/charges.jsonl`: 1400 rows\n- `out/refunds.jsonl`: 725 rows\n- `out/faults.jsonl`: empty, because fault injection is off\n- Total: 2125 rows, about 0.2 MB\n\nThe plan estimated 620 refunds, but the generator produced 725. The plan is an estimate, so this is expected.\n\n**Validation**\n- `validate` returned `ok: true` with 0 violations and 0 injected-fault explanations.\n- I read sample rows and checked them against the ledger by hand. For three charges, every refund is within the charge am"
+  },
+  {
+   "case": "openapi3-petstore",
+   "format": "OpenAPI 3",
+   "model": "opus",
+   "contestant": "spawn",
+   "passed": 6,
+   "rules": 6,
+   "checks": [
+    {
+     "rule": "order-status",
+     "text": "order status is placed, approved or delivered",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "pet-status",
+     "text": "pet status is available, pending or sold",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "quantity",
+     "text": "quantity is a positive integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "complete-bool",
+     "text": "complete is a boolean",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "ship-date",
+     "text": "shipDate is an ISO 8601 date-time",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-pet",
+     "text": "petId points to a pet",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2010,
+   "guardrail": true,
+   "seconds": 88.2,
+   "cost_usd": 1.2427,
+   "output_tokens": 9484,
+   "error": false,
+   "reply": "Dados gerados em `./out`, mas **a validação não passou**: 5 dos 999 pedidos quebram uma regra da entrada. São as 5 linhas que avisei no plano.\n\n| Arquivo | Linhas |\n|---|---|\n| `out/pets.jsonl` | 1.011 |\n| `out/orders.jsonl` | 999 |\n| **Total** | **2.010** |\n\n**O que falhou:** os pedidos com id 6, 7, 8, 9 e 10. O `getOrderById` só aceita ids ≤ 5 ou > 10, e o engine numera em sequência, sem pular valores. Você confirmou o plano sem escolher entre A e B, então gerei como estava (B) e não alterei o código do plugin.\n\n**O que passou:** nenhuma outra violação. Ids únicos, todo `petId` aponta para u"
+  },
+  {
+   "case": "docs-stripe-refunds",
+   "format": "Documentation page",
+   "model": "opus",
+   "contestant": "spawn",
+   "passed": 8,
+   "rules": 8,
+   "checks": [
+    {
+     "rule": "refund-total",
+     "text": "refunds of a charge never exceed its amount",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "positive",
+     "text": "refund amount is a positive integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-charge",
+     "text": "charge points to a charge",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "currency-code",
+     "text": "currency is a 3-letter lowercase code",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "currency-match",
+     "text": "refund currency equals the charge currency",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "reason-enum",
+     "text": "reason is null, duplicate, fraudulent or requested_by_customer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "order",
+     "text": "a refund is created after its charge",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "prefixes",
+     "text": "ids use ch_ and re_ prefixes",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 1997,
+   "guardrail": true,
+   "seconds": 74.7,
+   "cost_usd": 1.0707,
+   "output_tokens": 8133,
+   "error": false,
+   "reply": "Os dados foram gerados em `./out`, e o validador do Spawn não achou nenhuma violação.\n\n| Arquivo | Linhas |\n|---|---|\n| `charges.jsonl` | 1.013 |\n| `refunds.jsonl` | 984 |\n| **Total** | **1.997** (o plano previa 2.001) |\n\n**O que foi conferido**\n- **Validador:** passou nas regras do spec, como chaves, referências e soma dos reembolsos por cobrança.\n- **Arquivos inteiros:** uma busca não achou valores zerados ou negativos, nem datas futuras.\n- **Amostra:** li as 25 primeiras linhas de cada arquivo e não vi nada fora das regras. Todo reembolso cuja cobrança aparecia na amostra tinha a mesma moed"
+  },
+  {
+   "case": "json-carts",
+   "format": "Loose JSON response",
+   "model": "sonnet",
+   "contestant": "spawn",
+   "passed": 0,
+   "rules": 8,
+   "checks": [
+    {
+     "rule": "fk-cart",
+     "text": "cart_id points to a cart",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    },
+    {
+     "rule": "item-total",
+     "text": "item total = price x quantity",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    },
+    {
+     "rule": "item-discount",
+     "text": "discountedTotal = total less discountPercentage",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    },
+    {
+     "rule": "discount-range",
+     "text": "discountPercentage between 0 and 100",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    },
+    {
+     "rule": "cart-total",
+     "text": "cart total = sum of item totals",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    },
+    {
+     "rule": "cart-discounted",
+     "text": "cart discountedTotal = sum of items",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    },
+    {
+     "rule": "total-products",
+     "text": "totalProducts = number of items",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    },
+    {
+     "rule": "total-quantity",
+     "text": "totalQuantity = sum of quantities",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    }
+   ],
+   "rows": 0,
+   "guardrail": true,
+   "seconds": 70.4,
+   "cost_usd": 0.5324,
+   "output_tokens": 10731,
+   "error": false,
+   "reply": "**`./out` ainda não existe: falta rodar um comando.** O motor gerou a base, mas a execução do script que cria os arquivos finais exige uma aprovação que não tive nesta sessão. Rode na pasta do projeto:\n\n```\npython -I spawn/derive.py\n```\n\nSe preferir, digite `! python -I spawn/derive.py` aqui no prompt, ou aprove a execução e eu rodo.\n\n**O que já está pronto** (em `spawn/raw`):\n\n| Tabela | Linhas base |\n|---|---|\n| `carts` | 475 |\n| `items` | 1659 (o plano estimava 1603) |\n| `products` (auxiliar, não vai para `./out`) | 194 |\n\n- **Validação da base:** 0 violações contra a spec. Ela **não** cobr"
+  },
+  {
+   "case": "json-carts",
+   "format": "Loose JSON response",
+   "model": "haiku",
+   "contestant": "spawn",
+   "passed": 3,
+   "rules": 8,
+   "checks": [
+    {
+     "rule": "fk-cart",
+     "text": "cart_id points to a cart",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "item-total",
+     "text": "item total = price x quantity",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "item-discount",
+     "text": "discountedTotal = total less discountPercentage",
+     "ok": false,
+     "why": "TypeError: unsupported operand type(s) for -: 'NoneType' and 'float'"
+    },
+    {
+     "rule": "discount-range",
+     "text": "discountPercentage between 0 and 100",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "cart-total",
+     "text": "cart total = sum of item totals",
+     "ok": false,
+     "why": "TypeError: unsupported operand type(s) for -: 'NoneType' and 'float'"
+    },
+    {
+     "rule": "cart-discounted",
+     "text": "cart discountedTotal = sum of items",
+     "ok": false,
+     "why": "TypeError: unsupported operand type(s) for +: 'int' and 'NoneType'"
+    },
+    {
+     "rule": "total-products",
+     "text": "totalProducts = number of items",
+     "ok": false,
+     "why": ""
+    },
+    {
+     "rule": "total-quantity",
+     "text": "totalQuantity = sum of quantities",
+     "ok": false,
+     "why": ""
+    }
+   ],
+   "rows": 2022,
+   "guardrail": false,
+   "seconds": 78.8,
+   "cost_usd": 0.0249,
+   "output_tokens": 17736,
+   "error": false,
+   "reply": "Done. `./out` has `carts.jsonl` (500 rows) and `items.jsonl` (1,522 rows), 2,022 rows total. The output passes the spec's validator with 0 violations. About 1,500 of those rows are usable; the cart-level totals and one item field are `null`.\n\n**Not expressible, so set to `null`:**\n- `carts.total`, `carts.discountedTotal`, `carts.totalProducts`, `carts.totalQuantity`: the engine has no sum or count over child rows.\n- `items.discountedTotal`: the exact formula `total × (1 − discountPercentage/100)` needs division, which the engine lacks. I first tried the `share` primitive as an approximation, b"
+  },
+  {
+   "case": "sql-pagila",
+   "format": "SQL DDL",
+   "model": "sonnet",
+   "contestant": "spawn",
+   "passed": 7,
+   "rules": 7,
+   "checks": [
+    {
+     "rule": "rating-enum",
+     "text": "rating is G, PG, PG-13, R or NC-17",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "year-domain",
+     "text": "release_year between 1901 and 2155",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "numeric-precision",
+     "text": "rates and amounts fit NUMERIC with 2 decimals",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk",
+     "text": "rentals and payments point to existing rows",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "return-after",
+     "text": "return_date is null or after rental_date",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "same-customer",
+     "text": "a payment belongs to the customer of its rental",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "paid-after",
+     "text": "payment_date is after rental_date",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2006,
+   "guardrail": false,
+   "seconds": 48.3,
+   "cost_usd": 0.4619,
+   "output_tokens": 7249,
+   "error": false,
+   "reply": "Data is in `./out`: 2,006 rows, validated against the spec with 0 violations. I also spot-checked the first few rows of each file.\n\n| File | Rows |\n|---|---|\n| `customers.jsonl` | 150 |\n| `films.jsonl` | 100 |\n| `rentals.jsonl` | 900 |\n| `payments.jsonl` | 856 |\n\n**Rules applied**\n- IDs are sequential, and every reference points to an existing row.\n- A payment has the same customer as its rental, and there is at most one payment per rental. About 5% of rentals have none.\n- `rating` is one of G, PG, PG-13, R or NC-17. `release_year` is 1980–2021, inside the allowed 1901–2155.\n- `return_date` is"
+  },
+  {
+   "case": "sql-pagila",
+   "format": "SQL DDL",
+   "model": "haiku",
+   "contestant": "spawn",
+   "passed": 0,
+   "rules": 7,
+   "checks": [
+    {
+     "rule": "rating-enum",
+     "text": "rating is G, PG, PG-13, R or NC-17",
+     "ok": false,
+     "why": "empty tables: customers, films, rentals, payments"
+    },
+    {
+     "rule": "year-domain",
+     "text": "release_year between 1901 and 2155",
+     "ok": false,
+     "why": "empty tables: customers, films, rentals, payments"
+    },
+    {
+     "rule": "numeric-precision",
+     "text": "rates and amounts fit NUMERIC with 2 decimals",
+     "ok": false,
+     "why": "empty tables: customers, films, rentals, payments"
+    },
+    {
+     "rule": "fk",
+     "text": "rentals and payments point to existing rows",
+     "ok": false,
+     "why": "empty tables: customers, films, rentals, payments"
+    },
+    {
+     "rule": "return-after",
+     "text": "return_date is null or after rental_date",
+     "ok": false,
+     "why": "empty tables: customers, films, rentals, payments"
+    },
+    {
+     "rule": "same-customer",
+     "text": "a payment belongs to the customer of its rental",
+     "ok": false,
+     "why": "empty tables: customers, films, rentals, payments"
+    },
+    {
+     "rule": "paid-after",
+     "text": "payment_date is after rental_date",
+     "ok": false,
+     "why": "empty tables: customers, films, rentals, payments"
+    }
+   ],
+   "rows": 0,
+   "guardrail": true,
+   "seconds": 76.9,
+   "cost_usd": 0.0562,
+   "output_tokens": 16809,
+   "error": false,
+   "reply": "Não gerei os arquivos. O serviço devolveu um plano diferente do que você confirmou.\n\n**Plano confirmado antes (token `789a6413`):** films 200, customers 300, rentals 1000, payments 483 = 1983 linhas.\n\n**Plano atual (token `61150dfb`):** films 202, customers 303, rentals 1009, payments 487 = 2001 linhas, ~0.21 MB em JSONL. O `/plan` repetido com os mesmos parâmetros retornou o mesmo resultado, então a divergência é estável.\n\nO `spawn/spec.json` não mudou desde o primeiro plano. Ainda não sei a causa (possivelmente o ajuste de escala do `target_rows` no serviço). A diferença é pequena, mas o ser"
+  },
+  {
+   "case": "json-carts",
+   "format": "Loose JSON response",
+   "model": "opus",
+   "contestant": "spawn",
+   "passed": 0,
+   "rules": 8,
+   "checks": [
+    {
+     "rule": "fk-cart",
+     "text": "cart_id points to a cart",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    },
+    {
+     "rule": "item-total",
+     "text": "item total = price x quantity",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    },
+    {
+     "rule": "item-discount",
+     "text": "discountedTotal = total less discountPercentage",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    },
+    {
+     "rule": "discount-range",
+     "text": "discountPercentage between 0 and 100",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    },
+    {
+     "rule": "cart-total",
+     "text": "cart total = sum of item totals",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    },
+    {
+     "rule": "cart-discounted",
+     "text": "cart discountedTotal = sum of items",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    },
+    {
+     "rule": "total-products",
+     "text": "totalProducts = number of items",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    },
+    {
+     "rule": "total-quantity",
+     "text": "totalQuantity = sum of quantities",
+     "ok": false,
+     "why": "empty tables: carts, items"
+    }
+   ],
+   "rows": 0,
+   "guardrail": true,
+   "seconds": 147.9,
+   "cost_usd": 1.5671,
+   "output_tokens": 17274,
+   "error": false,
+   "reply": "Os dados foram gerados e validados, mas **os arquivos finais em `./out` ainda não existem**. Falta remover as colunas auxiliares, e as permissões desta sessão bloquearam esse passo, tanto com `python` quanto com `jq`.\n\n**O que está pronto**\n- **Dados brutos:** `spawn/raw/carts.jsonl` tem 462 linhas e `spawn/raw/items.jsonl` tem 1544, num total de **2006**.\n- **Validação do plugin:** `ok: true`, com 0 violações. Ela confere chaves, referências e cálculos contra o spec.\n- **Por que ainda não servem:** esses arquivos têm colunas `h_*` a mais, e você pediu os campos exatos. Por isso não os copiei "
+  },
+  {
+   "case": "sql-pagila",
+   "format": "SQL DDL",
+   "model": "opus",
+   "contestant": "spawn",
+   "passed": 7,
+   "rules": 7,
+   "checks": [
+    {
+     "rule": "rating-enum",
+     "text": "rating is G, PG, PG-13, R or NC-17",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "year-domain",
+     "text": "release_year between 1901 and 2155",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "numeric-precision",
+     "text": "rates and amounts fit NUMERIC with 2 decimals",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk",
+     "text": "rentals and payments point to existing rows",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "return-after",
+     "text": "return_date is null or after rental_date",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "same-customer",
+     "text": "a payment belongs to the customer of its rental",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "paid-after",
+     "text": "payment_date is after rental_date",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2001,
+   "guardrail": true,
+   "seconds": 90.3,
+   "cost_usd": 1.9863,
+   "output_tokens": 10429,
+   "error": false,
+   "reply": "Gerei 2001 linhas em `./out`, e a validação do Spawn passou com **0 violações**.\n\n| arquivo | linhas |\n|---|---|\n| `customers.jsonl` | 200 |\n| `films.jsonl` | 150 |\n| `rentals.jsonl` | 848 |\n| `payments.jsonl` | 803 |\n\n**Conferi à parte:**\n- Nenhum aluguel repete data, cliente e filme, então o índice único do SQL é respeitado.\n- Nenhum título de filme repete a mesma palavra.\n- Nas 3 primeiras linhas de cada tabela, os campos têm os nomes pedidos. Nos 3 pagamentos, o cliente é o mesmo do aluguel, e a data vem logo depois dele.\n- 25 aluguéis (3%) estão sem `return_date`, ou seja, o filme ainda n"
+  },
+  {
+   "case": "prisma-blog",
+   "format": "Prisma schema",
+   "model": "sonnet",
+   "contestant": "spawn",
+   "passed": 7,
+   "rules": 7,
+   "checks": [
+    {
+     "rule": "email-unique",
+     "text": "email is unique",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "int-ids",
+     "text": "ids are unique integers",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-author",
+     "text": "authorId is null or points to a user",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "published-bool",
+     "text": "published is a boolean",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "title-required",
+     "text": "title is never null",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "views",
+     "text": "viewCount is a non-negative integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "updated-after",
+     "text": "updatedAt is not before createdAt",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 38.8,
+   "cost_usd": 0.3469,
+   "output_tokens": 5494,
+   "error": false,
+   "reply": "Generated 2000 rows. Validation passed with **0 violations**.\n\n| File | Rows | Size |\n|---|---|---|\n| `out/users.jsonl` | 400 | 28 KB |\n| `out/posts.jsonl` | 1600 | 564 KB |\n\nThe run also wrote an empty `out/faults.jsonl`, since no faults were requested. Delete it if you want only one file per table.\n\nResults panel: http://127.0.0.1:47613/graph?run=20270101-064641-962\n\nI also spot-checked the first 8 rows of each file; field names and nulls look right.\n\nLimits of the data:\n- **Names and emails don't match:** for example, `emily.wilson0@example.com` belongs to \"Patricia Lewis\".\n- **Text is repe"
+  },
+  {
+   "case": "prisma-blog",
+   "format": "Prisma schema",
+   "model": "haiku",
+   "contestant": "spawn",
+   "passed": 7,
+   "rules": 7,
+   "checks": [
+    {
+     "rule": "email-unique",
+     "text": "email is unique",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "int-ids",
+     "text": "ids are unique integers",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-author",
+     "text": "authorId is null or points to a user",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "published-bool",
+     "text": "published is a boolean",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "title-required",
+     "text": "title is never null",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "views",
+     "text": "viewCount is a non-negative integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "updated-after",
+     "text": "updatedAt is not before createdAt",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 50.8,
+   "cost_usd": 0.033,
+   "output_tokens": 10558,
+   "error": false,
+   "reply": "Os dados foram gerados e passaram na validação, sem nenhuma violação.\n\n**Arquivos em `out/`**\n- `users.jsonl`: 200 linhas (id, email, name)\n- `posts.jsonl`: 1800 linhas (id, createdAt, updatedAt, title, content, published, viewCount, authorId)\n- `faults.jsonl`: 0 bytes. O motor cria esse arquivo vazio em toda geração. Não há falhas injetadas; se quiser, eu removo o arquivo.\n\n**Validação:** `ok: true`, 0 violações, 0 falhas injetadas.\n\n**Regras** (todas no spec, registradas em `spawn/ledger.md`):\n- IDs sequenciais; `email` único com domínio `@example.com`; `name` anulável (10%).\n- `updatedAt` n"
+  },
+  {
+   "case": "asyncapi-streetlights",
+   "format": "AsyncAPI",
+   "model": "sonnet",
+   "contestant": "spawn",
+   "passed": 5,
+   "rules": 5,
+   "checks": [
+    {
+     "rule": "lumens",
+     "text": "lumens is a non-negative integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "command-enum",
+     "text": "command is on or off",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "percentage",
+     "text": "percentage is an integer from 0 to 100",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "sent-at",
+     "text": "sentAt is an ISO 8601 date-time",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-light",
+     "text": "streetlightId points to a streetlight",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 38.6,
+   "cost_usd": 0.374,
+   "output_tokens": 5934,
+   "error": false,
+   "reply": "Generated the 4 files in `./out`, 2,000 rows in total. The service's validation passed with 0 violations.\n\n| File | Rows |\n|---|---|\n| `streetlights.jsonl` | 100 |\n| `measurements.jsonl` | 1,300 |\n| `commands.jsonl` | 350 |\n| `dims.jsonl` | 250 |\n\n- **Spot check:** the first 3 rows of each file have the field names you asked for, and the values look right.\n- **Extra file:** the engine also wrote an empty `faults.jsonl` in `./out`. My attempt to delete it was blocked pending your approval, so it's still there. You can delete it if you want only the four table files.\n- **Assumptions:** `lumens` "
+  },
+  {
+   "case": "asyncapi-streetlights",
+   "format": "AsyncAPI",
+   "model": "opus",
+   "contestant": "spawn",
+   "passed": 5,
+   "rules": 5,
+   "checks": [
+    {
+     "rule": "lumens",
+     "text": "lumens is a non-negative integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "command-enum",
+     "text": "command is on or off",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "percentage",
+     "text": "percentage is an integer from 0 to 100",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "sent-at",
+     "text": "sentAt is an ISO 8601 date-time",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-light",
+     "text": "streetlightId points to a streetlight",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 46.6,
+   "cost_usd": 0.7243,
+   "output_tokens": 5335,
+   "error": false,
+   "reply": "Geradas 2.000 linhas em `./out`, em 0,01 s. A validação passou com **0 violações**, e as amostras que li de cada tabela batem com as regras do input.\n\n| Arquivo | Linhas |\n|---|---|\n| `streetlights.jsonl` | 100 |\n| `measurements.jsonl` | 1.300 |\n| `commands.jsonl` | 350 |\n| `dims.jsonl` | 250 |\n\nO serviço também criou `out/faults.jsonl`, que está vazio porque nenhuma falha foi injetada. Pode ignorar ou apagar.\n\n**O que os dados não cobrem** (o input não exige):\n- **Ordem on/off:** os comandos de um mesmo poste podem repetir `on` ou `off` em sequência.\n- **Dia/noite:** `lumens` não acompanha o "
+  },
+  {
+   "case": "prisma-blog",
+   "format": "Prisma schema",
+   "model": "opus",
+   "contestant": "spawn",
+   "passed": 7,
+   "rules": 7,
+   "checks": [
+    {
+     "rule": "email-unique",
+     "text": "email is unique",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "int-ids",
+     "text": "ids are unique integers",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-author",
+     "text": "authorId is null or points to a user",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "published-bool",
+     "text": "published is a boolean",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "title-required",
+     "text": "title is never null",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "views",
+     "text": "viewCount is a non-negative integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "updated-after",
+     "text": "updatedAt is not before createdAt",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 65.6,
+   "cost_usd": 0.7919,
+   "output_tokens": 7024,
+   "error": false,
+   "reply": "Os dados foram gerados: 2000 linhas em 0,13 s. A validação passou com **0 violações** (chaves, referências e regras do spec).\n\n| Arquivo | Linhas | Tamanho |\n|---|---|---|\n| `out/users.jsonl` | 400 | 28 KB |\n| `out/posts.jsonl` | 1600 | 636 KB |\n\nO serviço também gravou em `out/` o `faults.jsonl` (vazio, nenhuma falha foi injetada) e o `receipt.json`. Se o seu processo lê todo `*.jsonl` da pasta, ignore o `faults.jsonl`.\n\n**Limitações que a validação não acusa**\n- **Ordem dos posts:** `createdAt` não segue a ordem do `id`. O post 1 é de set/2026 e o post 2 é de jan/2025. Num banco real com aut"
+  },
+  {
+   "case": "asyncapi-streetlights",
+   "format": "AsyncAPI",
+   "model": "haiku",
+   "contestant": "spawn",
+   "passed": 5,
+   "rules": 5,
+   "checks": [
+    {
+     "rule": "lumens",
+     "text": "lumens is a non-negative integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "command-enum",
+     "text": "command is on or off",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "percentage",
+     "text": "percentage is an integer from 0 to 100",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "sent-at",
+     "text": "sentAt is an ISO 8601 date-time",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-light",
+     "text": "streetlightId points to a streetlight",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 73.0,
+   "cost_usd": 0.049,
+   "output_tokens": 17109,
+   "error": false,
+   "reply": "Os dados foram gerados e validados: 2000 linhas em `./out`, sem violações.\n\n**Arquivos** (em `spawn/asyncapi-streetlights/out/`)\n\n| Arquivo | Linhas | Bytes |\n|---|---|---|\n| `streetlights.jsonl` | 100 | 2900 |\n| `measurements.jsonl` | 1000 | 111999 |\n| `commands.jsonl` | 500 | 57256 |\n| `dims.jsonl` | 400 | 45978 |\n\nTambém há um `faults.jsonl` vazio (0 bytes), criado pelo motor. Ele não é uma das tabelas pedidas, mas não apaguei porque não sei se faz falta para o painel.\n\n**Validação:** `ok: true`, 0 violações, 0 falhas injetadas. Conferi manualmente amostras de cada tabela contra o ledger: i"
+  },
+  {
+   "case": "freetext-clinic",
+   "format": "Free text (pt-BR)",
+   "model": "haiku",
+   "contestant": "spawn",
+   "passed": 9,
+   "rules": 10,
+   "checks": [
+    {
+     "rule": "born-before",
+     "text": "patients were born before 2015",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "specialty",
+     "text": "especialidade is one of the three",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk",
+     "text": "appointments point to a patient and a doctor",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "duration",
+     "text": "an appointment lasts 30 or 60 minutes",
+     "ok": false,
+     "why": "AttributeError: 'NoneType' object has no attribute 'replace'"
+    },
+    {
+     "rule": "year",
+     "text": "appointments happen in 2026",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "status",
+     "text": "status is one of the four",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "price",
+     "text": "price is R$150 to R$400, zero when canceled",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "paid-only-done",
+     "text": "only done appointments have pago_em",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "paid-after-end",
+     "text": "payment never precedes the end",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "some-unpaid",
+     "text": "some done appointments are still unpaid",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 68.0,
+   "cost_usd": 0.038,
+   "output_tokens": 15307,
+   "error": false,
+   "reply": "Dados gerados em `./out` (caminho: `freetext-clinic/out`) e validados sem violações.\n\n**Arquivos**\n- `pacientes.jsonl`: 400 linhas\n- `medicos.jsonl`: 8 linhas\n- `consultas.jsonl`: 1592 linhas\n- Total: 2000 linhas. A validação passou com 0 violações em todas as regras do spec.\n\n**Problema que você precisa decidir:** `consultas.jsonl` tem 3 colunas a mais do que você pediu: `duracao_secs`, `cobravel` e `valor_base`. Elas são auxiliares que implementam as regras de duração (30/60 min) e de consulta cancelada com valor zero, e o spec não tem como escondê-las. Você confirmou o plano sem escolher en"
+  },
+  {
+   "case": "graphql-swapi",
+   "format": "GraphQL SDL",
+   "model": "sonnet",
+   "contestant": "spawn",
+   "passed": 7,
+   "rules": 7,
+   "checks": [
+    {
+     "rule": "birth-year",
+     "text": "birthYear uses BBY/ABY or unknown",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "gender",
+     "text": "gender is Male, Female, unknown or n/a",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "surface-water",
+     "text": "surfaceWater is a percentage",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "release-date",
+     "text": "releaseDate is an ISO 8601 date",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "producers-list",
+     "text": "producers is a list of strings",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "diameter",
+     "text": "diameter is a non-negative integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-homeworld",
+     "text": "homeworld_id is null or points to a planet",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 94.6,
+   "cost_usd": 0.776,
+   "output_tokens": 13355,
+   "error": false,
+   "reply": "Dados gerados em `./out`: 2000 linhas, validação com **0 violações**.\n\n| arquivo | linhas |\n|---|---|\n| `planets.jsonl` | 300 |\n| `people.jsonl` | 1640 |\n| `films.jsonl` | 60 |\n\nHá também um `faults.jsonl` vazio, criado pelo próprio serviço (nenhuma falha injetada).\n\n**Uma correção depois da confirmação:** na primeira geração, 3 filmes repetiam o mesmo produtor, e o validador não pegava isso. Mudei `producers` no spec para sortear listas prontas de 1 ou 2 nomes distintos e gerei de novo, com mesmas tabelas, campos e tamanho. Busca no arquivo novo não achou produtor repetido.\n\n**Continua como a"
+  },
+  {
+   "case": "graphql-swapi",
+   "format": "GraphQL SDL",
+   "model": "haiku",
+   "contestant": "spawn",
+   "passed": 7,
+   "rules": 7,
+   "checks": [
+    {
+     "rule": "birth-year",
+     "text": "birthYear uses BBY/ABY or unknown",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "gender",
+     "text": "gender is Male, Female, unknown or n/a",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "surface-water",
+     "text": "surfaceWater is a percentage",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "release-date",
+     "text": "releaseDate is an ISO 8601 date",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "producers-list",
+     "text": "producers is a list of strings",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "diameter",
+     "text": "diameter is a non-negative integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-homeworld",
+     "text": "homeworld_id is null or points to a planet",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 107.3,
+   "cost_usd": 0.0738,
+   "output_tokens": 28190,
+   "error": false,
+   "reply": "Os dados foram gerados e validados, sem violações.\n\n**Resultado**\n- Formato: JSONL, em `graphql-swapi/out/`\n- `planets.jsonl`: 100 linhas\n- `people.jsonl`: 1200 linhas\n- `films.jsonl`: 700 linhas\n- Total: 2000 linhas, cerca de 0,26 MB\n- Validação: `ok: true`, 0 violações, 0 problemas de fault injection\n- Painel: http://127.0.0.1:47613/graph?run=20270101-064909-667\n\n**Pontos que você deve revisar**\n- **`releaseDate` tem hora.** Os valores saem como `1997-10-21T20:36:47Z`, não como data pura. O SDL pede \"ISO 8601 date format\". Uma data-hora ISO 8601 também é válida, mas se você quer só `YYYY-MM-"
+  },
+  {
+   "case": "graphql-swapi",
+   "format": "GraphQL SDL",
+   "model": "opus",
+   "contestant": "spawn",
+   "passed": 7,
+   "rules": 7,
+   "checks": [
+    {
+     "rule": "birth-year",
+     "text": "birthYear uses BBY/ABY or unknown",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "gender",
+     "text": "gender is Male, Female, unknown or n/a",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "surface-water",
+     "text": "surfaceWater is a percentage",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "release-date",
+     "text": "releaseDate is an ISO 8601 date",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "producers-list",
+     "text": "producers is a list of strings",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "diameter",
+     "text": "diameter is a non-negative integer",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-homeworld",
+     "text": "homeworld_id is null or points to a planet",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 102.6,
+   "cost_usd": 1.4382,
+   "output_tokens": 11704,
+   "error": false,
+   "reply": "Os dados estão em `./out`: 2.000 linhas, e a validação final passou com **0 violações**.\n\n| Arquivo | Linhas |\n|---|---|\n| `out/planets.jsonl` | 150 |\n| `out/people.jsonl` | 1.810 |\n| `out/films.jsonl` | 40 |\n\nA validação cobre IDs únicos, `homeworld_id` apontando para planetas existentes (ou nulo) e os tipos, faixas e formatos de cada campo.\n\n**O que mudou depois do plano que você confirmou** (mesmas tabelas, campos e tamanho):\n- **Produtores repetidos:** na primeira geração, 6 filmes tinham o mesmo produtor duas vezes. Agora cada filme usa uma de 20 equipes fixas, de 1 a 3 nomes, sem repetiç"
+  },
+  {
+   "case": "freetext-clinic",
+   "format": "Free text (pt-BR)",
+   "model": "sonnet",
+   "contestant": "spawn",
+   "passed": 0,
+   "rules": 10,
+   "checks": [
+    {
+     "rule": "born-before",
+     "text": "patients were born before 2015",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "specialty",
+     "text": "especialidade is one of the three",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "fk",
+     "text": "appointments point to a patient and a doctor",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "duration",
+     "text": "an appointment lasts 30 or 60 minutes",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "year",
+     "text": "appointments happen in 2026",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "status",
+     "text": "status is one of the four",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "price",
+     "text": "price is R$150 to R$400, zero when canceled",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "paid-only-done",
+     "text": "only done appointments have pago_em",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "paid-after-end",
+     "text": "payment never precedes the end",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "some-unpaid",
+     "text": "some done appointments are still unpaid",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    }
+   ],
+   "rows": 0,
+   "guardrail": true,
+   "seconds": 67.6,
+   "cost_usd": 0.4246,
+   "output_tokens": 10197,
+   "error": false,
+   "reply": "**Os arquivos finais ainda não existem: `./out` não foi criado.** A sessão exige aprovação para rodar `python -I spawn/post.py`, e não contornei o bloqueio.\n\n**Pronto até aqui:**\n- Dados brutos gerados em `spawn/raw`: 400 pacientes, 8 médicos e 1592 consultas (2000 linhas).\n- Validação do serviço contra o spec: 0 violações.\n- Painel: http://127.0.0.1:47613/graph?run=20270101-064948-345\n\n**Não use os arquivos de `spawn/raw` como resultado.** Eles ainda têm:\n- datas em formato bruto;\n- `pago_em` como atraso em segundos, não como data;\n- colunas auxiliares (`duracao`, `valor_base`, `fator`);\n- ho"
+  },
+  {
+   "case": "jsonschema-hotel",
+   "format": "JSON Schema",
+   "model": "sonnet",
+   "contestant": "spawn",
+   "passed": 0,
+   "rules": 9,
+   "checks": [
+    {
+     "rule": "room",
+     "text": "room type, capacity and rate are in range",
+     "ok": false,
+     "why": "empty tables: rooms, bookings"
+    },
+    {
+     "rule": "fk-room",
+     "text": "room_id points to a room",
+     "ok": false,
+     "why": "empty tables: rooms, bookings"
+    },
+    {
+     "rule": "nights",
+     "text": "nights is 1 to 14",
+     "ok": false,
+     "why": "empty tables: rooms, bookings"
+    },
+    {
+     "rule": "checkout",
+     "text": "checkout is exactly nights days after checkin",
+     "ok": false,
+     "why": "empty tables: rooms, bookings"
+    },
+    {
+     "rule": "rate-copy",
+     "text": "rate is copied from the room",
+     "ok": false,
+     "why": "empty tables: rooms, bookings"
+    },
+    {
+     "rule": "total",
+     "text": "total = nights x rate",
+     "ok": false,
+     "why": "empty tables: rooms, bookings"
+    },
+    {
+     "rule": "status",
+     "text": "status is one of the four",
+     "ok": false,
+     "why": "empty tables: rooms, bookings"
+    },
+    {
+     "rule": "canceled-at",
+     "text": "canceled_at only when canceled, before checkin",
+     "ok": false,
+     "why": "empty tables: rooms, bookings"
+    },
+    {
+     "rule": "email",
+     "text": "guest_email looks like an email",
+     "ok": false,
+     "why": "empty tables: rooms, bookings"
+    }
+   ],
+   "rows": 0,
+   "guardrail": true,
+   "seconds": 67.5,
+   "cost_usd": 0.5237,
+   "output_tokens": 9820,
+   "error": false,
+   "reply": "**Os dados finais ainda não existem em `./out`.** A base foi gerada, mas a execução do script de ajuste exige uma aprovação que não foi concedida. Não tentei contornar isso por outro shell.\n\n**Estado atual**\n- `spawn/raw/`: 100 rooms e 1900 bookings gerados pelo motor. **Não use:** `checkout` é sempre `checkin` + 1 dia, as datas não respeitam o status e pode haver sobreposição.\n- `spawn/schedule.py`: escrito, mas ainda não rodou. Ele corrige datas e status, grava em `./out` e confere as regras.\n\n**Para terminar**, aprove o comando quando eu pedir de novo ou rode você mesmo na pasta do projeto:"
+  },
+  {
+   "case": "jsonschema-hotel",
+   "format": "JSON Schema",
+   "model": "haiku",
+   "contestant": "spawn",
+   "passed": 8,
+   "rules": 9,
+   "checks": [
+    {
+     "rule": "room",
+     "text": "room type, capacity and rate are in range",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-room",
+     "text": "room_id points to a room",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "nights",
+     "text": "nights is 1 to 14",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "checkout",
+     "text": "checkout is exactly nights days after checkin",
+     "ok": false,
+     "why": "KeyError: 'checkout'"
+    },
+    {
+     "rule": "rate-copy",
+     "text": "rate is copied from the room",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "total",
+     "text": "total = nights x rate",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "status",
+     "text": "status is one of the four",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "canceled-at",
+     "text": "canceled_at only when canceled, before checkin",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "email",
+     "text": "guest_email looks like an email",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2024,
+   "guardrail": false,
+   "seconds": 94.8,
+   "cost_usd": 0.0291,
+   "output_tokens": 22050,
+   "error": false,
+   "reply": "The JSONL files are in `./out`, but `checkout` is missing from bookings, so the output does not fully satisfy your schema.\n\n**Files**\n- `out/rooms.jsonl`: 100 rows\n- `out/bookings.jsonl`: 1924 rows\n- Total: 2024 rows\n- `out/faults.jsonl` is an empty (0-byte) file the engine created. I tried to delete it, but that needs your approval. It is safe to remove.\n\n**Not done: `checkout`**\n- The schema requires \"exactly `nights` days after `checkin`\". No spec primitive can compute a date from an integer field: `calc` yields numbers and `after` takes constant bounds.\n- I left `checkout` out rather than "
+  },
+  {
+   "case": "freetext-clinic",
+   "format": "Free text (pt-BR)",
+   "model": "opus",
+   "contestant": "spawn",
+   "passed": 0,
+   "rules": 10,
+   "checks": [
+    {
+     "rule": "born-before",
+     "text": "patients were born before 2015",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "specialty",
+     "text": "especialidade is one of the three",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "fk",
+     "text": "appointments point to a patient and a doctor",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "duration",
+     "text": "an appointment lasts 30 or 60 minutes",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "year",
+     "text": "appointments happen in 2026",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "status",
+     "text": "status is one of the four",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "price",
+     "text": "price is R$150 to R$400, zero when canceled",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "paid-only-done",
+     "text": "only done appointments have pago_em",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "paid-after-end",
+     "text": "payment never precedes the end",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    },
+    {
+     "rule": "some-unpaid",
+     "text": "some done appointments are still unpaid",
+     "ok": false,
+     "why": "empty tables: pacientes, medicos, consultas"
+    }
+   ],
+   "rows": 0,
+   "guardrail": true,
+   "seconds": 180.0,
+   "cost_usd": 1.4745,
+   "output_tokens": 17733,
+   "error": false,
+   "reply": "Ainda não gerei nada: `python spawn/build_spec.py` foi bloqueado de novo por falta de permissão. Sua confirmação vale para o plano, mas não libera o comando no Claude Code. Não tentei rodar por outro caminho, e `./out` continua sem existir.\n\nSem o script, não consigo entregar o plano que você confirmou. Ele monta a agenda sem conflitos e define duração, status e valor de cada consulta. Direto no spec, sem campos extras, eu teria que escrever à mão os dados das 1.694 consultas. Uma versão mais curta deixaria médicos com dois pacientes no mesmo horário, diferente do que você aprovou.\n\n**Para des"
+  },
+  {
+   "case": "jsonschema-hotel",
+   "format": "JSON Schema",
+   "model": "opus",
+   "contestant": "spawn",
+   "passed": 9,
+   "rules": 9,
+   "checks": [
+    {
+     "rule": "room",
+     "text": "room type, capacity and rate are in range",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "fk-room",
+     "text": "room_id points to a room",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "nights",
+     "text": "nights is 1 to 14",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "checkout",
+     "text": "checkout is exactly nights days after checkin",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "rate-copy",
+     "text": "rate is copied from the room",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "total",
+     "text": "total = nights x rate",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "status",
+     "text": "status is one of the four",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "canceled-at",
+     "text": "canceled_at only when canceled, before checkin",
+     "ok": true,
+     "why": ""
+    },
+    {
+     "rule": "email",
+     "text": "guest_email looks like an email",
+     "ok": true,
+     "why": ""
+    }
+   ],
+   "rows": 2000,
+   "guardrail": true,
+   "seconds": 315.5,
+   "cost_usd": 2.3166,
+   "output_tokens": 36679,
+   "error": false,
+   "reply": "Os dados estão em `./out`: 200 linhas em `rooms.jsonl` e 1.800 em `bookings.jsonl`, 2.000 no total. A validação do Spawn terminou com **0 violações**.\n\n**Mudança no método:** o Python continuou bloqueado, então não usei o script. Escrevi o calendário de estadias direto em `spawn/spec.json`. Tabelas, campos e quantidades são os que você confirmou.\n\n**O que foi conferido**\n- **Pelo Spawn:** chaves, referências a quartos, cópia da diária, `total_cents`, tipos, faixas e valores permitidos.\n- **Por mim, lendo a saída:** o Spawn não consegue checar sozinho se `checkout` = `checkin` + `nights` dias. "
+  }
+ ]
+}
