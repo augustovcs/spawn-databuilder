@@ -2,9 +2,6 @@
   <img src="docs/assets/spawn-cover.png" alt="Spawn" width="100%">
 </p>
 
-<p align="center">
-  <img src="docs/assets/spawn-logo.png" alt="" width="88">
-</p>
 
 <h3 align="center">Synthetic data that adds up, built from your schema by Claude Code and a local Rust engine.</h3>
 
