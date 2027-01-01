@@ -177,7 +177,12 @@ fn validation(report: &Value, id: &str) -> Markup {
         @if report.is_null() {
             span.badge title="The validator was not run on this output" { "not validated" }
         } @else if report["ok"] == true {
-            span.badge.good title="Keys, references, spec rules and JSON Schema hold in every row" { "✓ all checks passed" }
+            @let unchecked = list(&report["unchecked"]);
+            span.badge.good title="Keys, references, spec rules and JSON Schema hold in every row" { @if unchecked.is_empty() { "✓ all checks passed" } @else { "✓ checks passed" } }
+            @if !unchecked.is_empty() {
+                // sums, lookups and templates are not recomputed by the validator
+                span.badge title=(unchecked.iter().map(text).collect::<Vec<_>>().join(", ")) { (unchecked.len()) " computed fields not rechecked" }
+            }
         } @else {
             a.badge.bad href=(format!("/graph?run={id}&view=violations")) { "✕ " (num(report["violations"].as_f64().unwrap_or(0.0))) " violations, see why" }
         }
