@@ -228,6 +228,12 @@ fn chunk(e: &Engine, t: usize, range: std::ops::Range<u64>, formats: &[Format]) 
     c
 }
 
+/// Rows of a slot range as JSONL text, and how many there are. Used for estimates and previews.
+pub fn json_rows(e: &Engine, t: usize, range: std::ops::Range<u64>) -> (String, u64) {
+    let c = chunk(e, t, range, &[Format::Jsonl]);
+    (c.json, c.count)
+}
+
 /// Tables ordered parents first.
 pub fn order(e: &Engine) -> Vec<usize> {
     fn visit(e: &Engine, t: usize, seen: &mut Vec<bool>, out: &mut Vec<usize>) {
@@ -378,23 +384,6 @@ pub fn generate(e: &Engine, dir: &Path, formats: &[Format], data_only: bool) -> 
     });
     fs::write(dir.join(RECEIPT), serde_json::to_string_pretty(&receipt).unwrap()).map_err(io)?;
     Ok(receipt)
-}
-
-/// Average JSONL bytes produced per unit of scale, from a sample.
-pub fn bytes_at_scale_one(e: &Engine) -> f64 {
-    (0..e.spec.tables.len())
-        .map(|t| {
-            let slots = e.slots[t];
-            let sample = slots.min(400);
-            let step = slots / sample.max(1);
-            let c = (0..sample).fold(0usize, |n, i| {
-                // random offset inside each stride, or `per` tables would only sample first children
-                let slot = i * step + Rng::new(&[t as u64, i]).below(step);
-                n + chunk(e, t, slot..slot + 1, &[Format::Jsonl]).json.len()
-            });
-            c as f64 / sample as f64 * slots as f64
-        })
-        .sum()
 }
 
 /// Appends the generated JSONL into tables that already exist in a SQLite database.

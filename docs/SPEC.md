@@ -63,11 +63,13 @@ No cycles: a value cannot depend on itself through any chain of refs or paths.
 
 ## Service
 
-`http://127.0.0.1:7878` (`SPAWN_PORT`). All POST bodies are JSON.
+`http://127.0.0.1:<port>`: 47613 or the next free port, written to `~/.spawn/port` (`SPAWN_PORT` forces one). All POST bodies are JSON.
 
 - `GET /health`, `GET /primitives` (this document)
-- `POST /spec/check` `{"spec"}` → errors, or max rows and estimated size
-- `POST /generate` `{"spec", "out_dir", "formats": ["jsonl","sqlite","postgres"], "scale" | "target_mb"}`. `out_dir`: absolute, new, empty or from a previous run
+- `POST /plan` (or `/spec/check`) `{"spec" | "spec_path", size}` → errors, or rows and MB per table plus a `confirm` token
+- `POST /generate` `{"spec" | "spec_path", "out_dir", "formats": ["jsonl","sqlite","postgres"], size, "confirm", "title", "source": {"kind", "path" | "text"}}`. Without the right `confirm` it answers 409 with the plan and writes nothing. `out_dir`: absolute, new, empty or from a previous run
+- size: at most one of `target_rows` (all tables together), `target_mb`, `target_gb` (JSONL size), `scale`
 - `POST /validate` `{"spec", "out_dir"}` → violations by rule (needs jsonl)
 - `POST /load` `{"spec", "out_dir", "sqlite_path"}` → append into an existing SQLite database
 - `POST /shutdown` `{}`
+- Web panel (GET, HTML): `/graph` (one page per request) and `/benchmark`
