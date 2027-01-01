@@ -133,7 +133,7 @@ pub fn graph(runs: &[Value], query: &HashMap<String, String>) -> Markup {
     };
     let id = text(&run["id"]);
     let body = html! {
-        h1 { (text(&run["title"])) }
+        div.titlebar { h1 { (text(&run["title"])) } (downloads(run, &id)) }
         p.meta {
             span.chip { (text(&run["source"]["kind"])) }
             span { (text(&run["date"])) }
@@ -376,36 +376,61 @@ fn schema_graph(profile: &[Value]) -> Markup {
     }
 }
 
-fn family_graph(child: &str, r: &Value) -> Markup {
-    let mut y = 0usize;
-    let groups: Vec<(usize, usize, &Value)> = list(&r["examples"])
+/// The first `limit` columns worth reading: the key first, then fields that are not constants.
+fn shown_columns(table: &Value, skip: &str, limit: usize) -> Vec<String> {
+    list(&table["columns"])
         .iter()
-        .map(|g| {
-            let n = list(&g["children"]).len().max(1) + usize::from(g["total"].as_u64().unwrap_or(0) > 6);
-            let top = y;
-            y += n * 30 + 12;
-            (top, n, g)
-        })
-        .collect();
-    let short = |v: &Value| {
-        let s = text(v);
-        if s.chars().count() > 20 { format!("{}…", s.chars().take(19).collect::<String>()) } else { s }
-    };
+        .filter(|c| c["type"] != "const" && c["name"] != skip)
+        .map(|c| text(&c["name"]))
+        .take(limit)
+        .collect()
+}
+
+/// One relation, with real parents next to their children.
+fn family(run: &Value, profile: &[Value], child: &Value, r: &Value) -> Markup {
+    let field = text(&r["field"]);
+    let Some(parent) = profile.iter().find(|t| t["name"] == r["table"]) else { return html! {} };
+    let key = list(&parent["columns"]).iter().find(|c| c["type"] == "id" || c["type"] == "serial").map(|c| text(&c["name"])).unwrap_or_default();
+
+    let mut groups: Vec<(&Value, Vec<&Value>)> = vec![];
+    for row in list(&child["preview"]) {
+        let id = get(row, &field);
+        if id.is_null() {
+            continue;
+        }
+        match groups.iter_mut().find(|g| g.0 == id) {
+            Some(g) => g.1.push(row),
+            None => groups.push((id, vec![row])),
+        }
+    }
+    let find = |id: &Value| list(&parent["preview"]).iter().find(|p| get(p, &key) == id);
+    // parents whose row is known come first, then the ones with most children
+    groups.sort_by_key(|g| (find(g.0).is_none(), std::cmp::Reverse(g.1.len())));
+
+    let name = text(&child["name"]);
+    let parent_name = text(&parent["name"]);
+    let rows = |t: &str| run["receipt"]["rows"][t].as_f64().unwrap_or(0.0);
+    let columns = shown_columns(child, &field, 6);
     html! {
-        div.scroll {
-            svg.family width="520" height=(y.max(30)) viewBox=(format!("0 0 520 {}", y.max(30))) role="img" aria-label=(format!("Examples of {} and their {child}", text(&r["table"]))) {
-                @for (top, n, g) in &groups {
-                    @let mid = top + n * 15;
-                    @for (k, c) in list(&g["children"]).iter().enumerate() {
-                        path.edge d=(format!("M186,{mid} C260,{mid} 260,{cy} 330,{cy}", cy = top + 15 + k * 30)) {}
-                        rect.leaf x="330" y=(top + 3 + k * 30) width="180" height="24" rx="12" {}
-                        text.field x="342" y=(top + 19 + k * 30) { (short(c)) }
+        section.card {
+            h3 { (parent_name) " → " (name) small { (num((10.0 * rows(&name) / rows(&parent_name).max(1.0)).round() / 10.0)) " " (name) " per " (parent_name) " row on average" } }
+            p.note { "Linked by " code { (name) "." (field) } " · " (text(&r["label"])) }
+            @for (id, children) in groups.iter().take(2) {
+                div.family {
+                    div.parent {
+                        strong { (parent_name) " " (text(id)) }
+                        @if let Some(p) = find(id) {
+                            dl {
+                                @for c in shown_columns(parent, &key, 5) {
+                                    dt { (c) } dd { (text(get(p, &c))) }
+                                }
+                            }
+                        }
                     }
-                    @if g["total"].as_u64().unwrap_or(0) > 6 {
-                        text.kind x="342" y=(top + 19 + 6 * 30) { "+ " (g["total"].as_u64().unwrap_or(0) - 6) " in the sample" }
+                    div {
+                        (data_table(&columns, &children.iter().take(5).map(|row| columns.iter().map(|c| text(get(row, c))).collect()).collect::<Vec<_>>()))
+                        @if children.len() > 5 { p.note { "+ " (children.len() - 5) " more in the sample" } }
                     }
-                    rect.node x="6" y=(mid - 14) width="180" height="28" rx="8" {}
-                    text.head x="18" y=(mid + 5) { (short(&g["parent"])) }
                 }
             }
         }
@@ -418,18 +443,49 @@ fn relations(run: &Value) -> Markup {
     html! {
         section.card { h2 { "Schema" } (schema_graph(profile)) }
         @if linked {
-            h2.section { "Real examples" small { " parents and children taken from the generated data" } }
-            div.grid.wide {
-                @for t in profile {
-                    @for r in list(&t["refs"]) {
-                        @if !list(&r["examples"]).is_empty() {
-                            section.card { h3 { (text(&r["table"])) " → " (text(&t["name"])) small { (text(&r["label"])) } } (family_graph(&text(&t["name"]), r)) }
-                        }
-                    }
-                }
+            h2.section { "How the rows connect" small { " real records from the generated data" } }
+            @for t in profile {
+                @for r in list(&t["refs"]) { (family(run, profile, t, r)) }
             }
         } @else {
             p.note { "No references between tables in this request." }
+        }
+    }
+}
+
+fn size(bytes: u64) -> String {
+    match bytes {
+        b if b >= 1 << 30 => format!("{} GB", num((b as f64 / 1073741824.0 * 10.0).round() / 10.0)),
+        b if b >= 1 << 20 => format!("{} MB", num((b as f64 / 1048576.0 * 10.0).round() / 10.0)),
+        b => format!("{} KB", num((b as f64 / 1024.0).ceil())),
+    }
+}
+
+fn downloads(run: &Value, id: &str) -> Markup {
+    let files = crate::download::files(run);
+    let label = |name: &str| match name {
+        "data.sqlite" => "SQLite database".to_string(),
+        "data.sql" => "Postgres script".to_string(),
+        "faults.jsonl" => "Injected faults".to_string(),
+        "receipt.json" => "Receipt".to_string(),
+        other => format!("Table {}", other.trim_end_matches(".jsonl")),
+    };
+    let link = |file: &str| format!("/download?run={id}&file={file}");
+    html! {
+        details.download {
+            summary { "Download" }
+            ul {
+                @if !files.is_empty() {
+                    li { a href=(link("all.zip")) download { "Everything" small { ".zip" } } }
+                }
+                @for (name, bytes) in &files {
+                    li { a href=(link(name)) download { (label(name)) small { (name) " · " (size(*bytes)) } } }
+                }
+                li { a href=(link("spec.json")) download { "Spec" small { "spec.json" } } }
+                @if files.is_empty() {
+                    li.note { "The data files are no longer on disk. Generate again to download them." }
+                }
+            }
         }
     }
 }

@@ -5,7 +5,7 @@ use crate::engine::{as_time, iso, Engine, Rng};
 use crate::out;
 use crate::spec::{Kind, Spec};
 use serde_json::{json, Value};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 /// At most one of these may be set. None means the spec's own row counts.
@@ -109,7 +109,6 @@ pub fn profile(e: &Engine) -> Value {
                 .collect();
             let first = parse(&out::json_rows(e, t, 0..slots.min(400)).0);
             let columns: Vec<Value> = table.fields.iter().map(|f| column(&f.name, &f.kind, &sample)).collect();
-            let pk = table.pk().map(|i| table.fields[i].name.clone()).unwrap_or_default();
             let refs: Vec<Value> = table
                 .fields
                 .iter()
@@ -119,7 +118,6 @@ pub fn profile(e: &Engine) -> Value {
                     Some(json!({
                         "field": f.name, "table": parent,
                         "label": per.map_or_else(|| "N:1".to_string(), |p| format!("{}..{} per parent, {:.0}% of parents", p.min, p.max, p.p * 100.0)),
-                        "examples": families(&first, &f.name, &pk),
                     }))
                 })
                 .collect();
@@ -130,25 +128,6 @@ pub fn profile(e: &Engine) -> Value {
         })
         .collect();
     json!(tables)
-}
-
-/// Up to three parents with the most children among the first rows.
-fn families(rows: &[Value], field: &str, pk: &str) -> Vec<Value> {
-    let mut groups: Vec<(Value, Vec<Value>)> = vec![];
-    let mut at: HashMap<String, usize> = HashMap::new();
-    for row in rows {
-        let parent = get(row, field);
-        if parent.is_null() {
-            continue;
-        }
-        let i = *at.entry(parent.to_string()).or_insert_with(|| {
-            groups.push((parent.clone(), vec![]));
-            groups.len() - 1
-        });
-        groups[i].1.push(get(row, pk).clone());
-    }
-    groups.sort_by_key(|g| std::cmp::Reverse(g.1.len()));
-    groups.iter().take(3).map(|(p, c)| json!({"parent": p, "total": c.len(), "children": c.iter().take(6).collect::<Vec<_>>()})).collect()
 }
 
 fn column(name: &str, kind: &Kind, sample: &[Value]) -> Value {
