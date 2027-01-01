@@ -73,3 +73,4 @@ No cycles: a value cannot depend on itself through any chain of refs or paths.
 - `POST /load` `{"spec", "out_dir", "sqlite_path"}` → append into an existing SQLite database
 - `POST /shutdown` `{}`
 - Web panel (GET, HTML): `/graph` (one page per request) and `/benchmark`
+- `GET /download?run=<id>&file=<name | spec.json | all.zip>`: files that request wrote

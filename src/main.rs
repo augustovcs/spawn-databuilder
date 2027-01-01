@@ -17,6 +17,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 mod approve;
+mod download;
 mod ui;
 
 /// High and unusual on purpose; the next ones are tried when it is taken.
@@ -221,6 +222,7 @@ async fn main() {
         .route("/", get(|| async { Redirect::temporary("/graph") }))
         .route("/graph", get(graph_page))
         .route("/benchmark", get(benchmark_page))
+        .route("/download", get(download::download))
         .route("/plan", post(plan_job))
         .route("/spec/check", post(plan_job))
         .route("/generate", post(generate))
