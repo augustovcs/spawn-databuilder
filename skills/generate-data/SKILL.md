@@ -32,6 +32,8 @@ Show the user: each table with its rows, total rows, size, formats, output folde
 
 ## 4. Generate
 
+A plugin hook makes Claude Code ask the user to approve the `/generate` command; in permission modes that do not ask a person it is blocked. Call the service exactly as below, one `curl` with the URL written out. Never reach `/generate` through a script, a variable that hides the path or any other route. If it is denied, stop and tell the user.
+
 ```bash
 curl -s -H 'content-type: application/json' $SPAWN/generate -d '{
   "spec_path": "C:/abs/spec.json",

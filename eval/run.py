@@ -100,7 +100,8 @@ def claude(work, model, tools, prompt, extra=(), resume=None, plugin=False):
         cmd += ["--plugin-dir", str(ROOT)]
     if resume:
         cmd += ["--resume", resume]
-    env = {**os.environ, "SPAWN_NO_OPEN": "1"}
+    # no one can answer the permission prompt here, so the hook steps aside and the run measures the model
+    env = {**os.environ, "SPAWN_NO_OPEN": "1", "SPAWN_UNATTENDED": "1"}
     p = subprocess.run(cmd + list(extra), input=prompt, cwd=work, env=env, capture_output=True,
                        text=True, encoding="utf-8", timeout=1500)
     try:

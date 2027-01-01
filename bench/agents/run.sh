@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs one headless Claude per contestant with the same task. Usage: run.sh <work dir> <python with faker> [arm...]
 set -u
+export SPAWN_UNATTENDED=1 SPAWN_NO_OPEN=1
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN="$(cd "$HERE/../.." && (pwd -W 2>/dev/null || pwd))"
 W="$1"; PY="$2"; shift 2
